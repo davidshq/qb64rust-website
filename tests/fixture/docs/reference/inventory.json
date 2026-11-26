@@ -1,0 +1,25 @@
+{
+  "comment": "A small inventory written for the tests. Words the home page links share the fixture's pages.",
+  "words": [
+    {"word": "LEFT$", "kinds": ["function"], "page": "left-str", "area": "Strings"},
+    {"word": "RIGHT$", "kinds": ["function"], "page": "right-str", "area": "Strings"},
+    {"word": "PRINT", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "PRINT USING", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "USING", "kinds": ["keyword"], "page": "print", "area": "PRINT and text output"},
+    {"word": "LINE INPUT", "kinds": ["statement"], "page": "line-input", "area": "PRINT and text output"},
+    {"word": "LINE", "kinds": ["statement"], "page": "line", "area": "PRINT and text output"},
+    {"word": "FOR", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "TO", "kinds": ["keyword"], "page": "print", "area": "PRINT and text output"},
+    {"word": "NEXT", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "DIM", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "OPEN", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "SELECT", "kinds": ["statement"], "page": "print", "area": "PRINT and text output"},
+    {"word": "$INCLUDE", "kinds": ["metacommand"], "page": "meta-include", "area": "Lines, comments and the preprocessor"},
+    {"word": "REM", "kinds": ["statement"], "page": "rem", "area": "Lines, comments and the preprocessor"},
+    {"word": "_LOADIMAGE", "kinds": ["function"], "page": "_loadimage", "area": "Images"},
+    {"word": "_PUTIMAGE", "kinds": ["statement"], "page": "_loadimage", "area": "Images"},
+    {"word": "_SNDPLAY", "kinds": ["statement"], "page": "_loadimage", "area": "Images"},
+    {"word": "_KEYHIT", "kinds": ["function"], "page": "_loadimage", "area": "Images"},
+    {"word": "_MOUSEX", "kinds": ["function"], "page": "_loadimage", "area": "Images"}
+  ]
+}

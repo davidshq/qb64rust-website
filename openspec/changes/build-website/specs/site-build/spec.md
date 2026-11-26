@@ -1,0 +1,109 @@
+# Spec Delta
+
+## Purpose
+
+The build step turns the Markdown of a QB64Rust checkout into a folder of static HTML that any web host can
+serve. This spec says what it reads, what it writes and what makes it fail.
+
+## ADDED Requirements
+
+### Requirement: One command builds the whole site
+The build SHALL take the path of a QB64Rust checkout and write the complete site into one output folder. It
+SHALL need no network access and no program other than Python and the packages named in `requirements.txt`.
+
+#### Scenario: A build from a checkout
+- **WHEN** the build is run with the path of a QB64Rust checkout that holds `docs\reference\`
+- **THEN** the output folder holds `index.html`, the "Get started" page, the documentation front page and one
+  HTML page for each document the site shows
+
+#### Scenario: The output folder is replaced
+- **WHEN** the build is run and the output folder holds pages of an earlier build
+- **THEN** no page of the earlier build that the new build did not write is left in it
+
+#### Scenario: No checkout
+- **WHEN** the path given holds no `docs\` folder
+- **THEN** the build stops with a message that names the path and writes nothing
+
+### Requirement: The documents the site shows
+The build SHALL make a page from each of these files of the checkout: `docs\QUICKSTART.md`, `docs\MANUAL.md`,
+`vscode\README.md`, `docs\DIVERGENCES-QB64PE.md`, `docs\DIVERGENCES-QB45.md`, `docs\GLOSSARY.md`,
+`docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\`. It SHALL make a page from no other
+document.
+
+#### Scenario: Every reference page is built
+- **WHEN** `docs\reference\entries\` holds 401 files
+- **THEN** the output holds 401 reference pages, one per file
+
+#### Scenario: A project record is not shown
+- **WHEN** the checkout holds `docs\STATUS.md` and `docs\DECISIONS.md`
+- **THEN** the output holds no page made from either
+
+#### Scenario: A listed document is missing
+- **WHEN** the checkout has no `docs\QUICKSTART.md`
+- **THEN** the build fails and names the missing file
+
+### Requirement: The words of a document are not changed
+The build SHALL show every sentence, list, table and code block of a document as it is written. It MAY reorder
+the sections of a reference page and MAY show a generated block in another form, as `site-pages` says.
+
+#### Scenario: A page's text
+- **WHEN** `left-str.md` says "A negative count gives `""` and raises no error."
+- **THEN** the page of `LEFT$` holds that sentence with the same words
+
+### Requirement: Links between documents lead to pages
+The build SHALL rewrite a link from one shown document to another, with its anchor, into a link to that
+document's page. Every link inside the site SHALL be relative, so that the site works under any address and
+from any folder.
+
+#### Scenario: A link to another reference page
+- **WHEN** `left-str.md` links to `right-str.md`
+- **THEN** the page of `LEFT$` links to the page of `RIGHT$`
+
+#### Scenario: A link with an anchor
+- **WHEN** `QUICKSTART.md` links to `MANUAL.md#on-linux`
+- **THEN** the link leads to the manual's page, at the heading "On Linux"
+
+#### Scenario: The site under a sub-path
+- **WHEN** the output folder is served as `https://example.org/some/path/`
+- **THEN** every link, style sheet and script of every page still resolves
+
+### Requirement: A link to a file the site does not show goes to GitHub
+The build SHALL rewrite a link to a file of the checkout that is not a shown document into a link to that file
+on GitHub, at the commit the site was built from.
+
+#### Scenario: A link to a tool's README
+- **WHEN** `MANUAL.md` links to `../tools/coverage/README.md`
+- **THEN** the manual's page links to that file in `davidshq/QB64Rust` on GitHub at the built commit
+
+### Requirement: A broken link fails the build
+The build SHALL fail when a link in a shown document names a file that does not exist in the checkout, or an
+anchor that the target page does not have. The message SHALL name the document, its line and the link.
+
+#### Scenario: A link to a missing file
+- **WHEN** a chapter links to `../entries/no-such-word.md`
+- **THEN** the build fails and the message names the chapter, the line and `no-such-word.md`
+
+#### Scenario: A link to a missing heading
+- **WHEN** a page links to `MANUAL.md#no-such-heading`
+- **THEN** the build fails and the message names the page, the line and the anchor
+
+### Requirement: The site says which version it describes
+The build SHALL read the version from `vscode\package.json` of the checkout and the commit from the checkout's
+git state, and every page SHALL name the version in its footer. A build from a checkout with uncommitted
+changes in the shown documents SHALL say so in the footer.
+
+#### Scenario: The version in the footer
+- **WHEN** `vscode\package.json` of the checkout says version 0.3.0
+- **THEN** each page's footer says the documentation is for version 0.3.0
+
+#### Scenario: A build from changed files
+- **WHEN** the checkout has an uncommitted edit of `docs\MANUAL.md`
+- **THEN** each page's footer says the site was built from files that are not committed
+
+### Requirement: Nothing private reaches the output
+The output SHALL hold no path of the machine that built it: no drive letter path of the checkout or of the
+output folder, no user name and no host name.
+
+#### Scenario: The built pages are scanned
+- **WHEN** the build has finished
+- **THEN** no file of the output holds the absolute path of the checkout or of the output folder

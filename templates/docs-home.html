@@ -1,0 +1,40 @@
+<div class="docs">
+  <aside class="side" aria-label="Documentation">{{sidebar}}</aside>
+
+  <main class="doc h1-plain" id="content">
+    <h1>Documentation</h1>
+    <p class="summary">Type a word of the language, or what you want to do.</p>
+    <label class="sr" for="bigsearch">Search the documentation</label>
+    <input id="bigsearch" class="bigsearch" type="search" placeholder="LEFT$, load an image, error 53, …" hidden>
+    <p class="hint">Search covers the quick start, the manual, the {{n_chapters}} chapters and all {{entries}}
+      reference pages: {{pages}} pages in all. Press <kbd>/</kbd> on any page to search.</p>
+
+    <div class="cards two">
+      <div class="card"><div class="tag">START HERE</div><h3>Quick start</h3><p>Install, write a first program, run it and debug it.</p><a class="more" href="{{start}}">Open →</a></div>
+      <div class="card"><div class="tag">HOW TO</div><h3>The manual</h3><p>Options, the settings file, warnings, tests, coverage, and a game in a browser.</p><a class="more" href="{{manual}}">Open →</a></div>
+      <div class="card"><div class="tag">MOVING OVER</div><h3>Coming from QB64pe</h3><p>What is the same, and the few places a program behaves differently.</p><a class="more" href="{{from_qb64pe}}">Open →</a></div>
+      <div class="card"><div class="tag">MOVING OVER</div><h3>Coming from QuickBASIC 4.5</h3><p>What an old program needs to know before it compiles here.</p><a class="more" href="{{from_qb45}}">Open →</a></div>
+    </div>
+
+    <h2 id="the-language-reference">The language reference</h2>
+    {{intro}}
+
+    <h2 id="chapters">Chapters</h2>
+    <p>{{chapters_text}}</p>
+    <ul class="columns">{{chapters}}</ul>
+
+    <h2 id="by-area">By area</h2>
+    {{areas}}
+
+    <h2 id="appendices">Appendices</h2>
+    <ul>{{appendices}}</ul>
+  </main>
+
+  <nav class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#the-language-reference">The language reference</a>
+    <a href="#chapters">Chapters</a>
+    <a href="#by-area">By area</a>
+    <a href="#appendices">Appendices</a>
+  </nav>
+</div>

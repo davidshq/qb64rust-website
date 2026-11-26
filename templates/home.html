@@ -1,0 +1,85 @@
+<main id="content">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>QB64, in the editor <em>you already use</em>.</h1>
+      <p class="lead">QB64Rust is a new compiler, editor support and debugger for QB64 programs. Install one
+        thing on Windows or Linux and write, run and debug BASIC in VS Code.</p>
+      <div class="buttons">
+        <a class="btn main" href="start/">Get started<small>Version {{version}} for Windows and Linux</small></a>
+        <a class="btn plain" href="docs/">Read the documentation<small>{{entries}} reference pages</small></a>
+      </div>
+      <p class="note">Free and open source (MIT). Runs programs written for QB64 Phoenix Edition 4.7.0.
+        <a href="start/#3-the-compiler-on-its-own">Only want the compiler?</a></p>
+    </div>
+
+    <div class="window" role="img" aria-label="A BASIC program, the command that builds it, and its output">
+      <div class="bar"><span class="tab">hello.bas</span><span>qb64rust.toml</span></div>
+<pre><span class="c">' Your first program</span>
+<span class="k">PRINT</span> <span class="s">"Hello, world!"</span></pre>
+      <div class="term">
+        <div><span class="p">&gt;</span> qb64rust -x hello.bas</div>
+        <div><span class="p">&gt;</span> build\hello.exe</div>
+        <div class="o">Hello, world!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <h2 class="title">Everything in one install</h2>
+    <p class="sub">The VS Code extension carries the compiler, so there is nothing else to set up. On Windows, the
+      first build downloads the C++ toolchain for you.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="tag">EDIT</div>
+        <h3>Errors as you type</h3>
+        <p>Red underlines while you write, an outline of your SUBs, go to definition, rename, completion, and a
+          formatter that lays code out as QB64pe's IDE does.</p>
+        <a class="more" href="docs/vscode/">The editor →</a>
+      </div>
+      <div class="card">
+        <div class="tag">DEBUG</div>
+        <h3>Stop at any BASIC line</h3>
+        <p>Set a breakpoint, press F5, and step line by line. See your variables and the call stack while the
+          program waits.</p>
+        <a class="more" href="docs/vscode/#debugging">Debugging →</a>
+      </div>
+      <div class="card">
+        <div class="tag">TEST</div>
+        <h3>Unit tests written in BASIC</h3>
+        <p>Every <code>SUB</code> whose name starts with <code>Test</code> in a <code>_test.bas</code> file is a
+          test. Run them from VS Code's Test Explorer or with <code>qb64rust test</code>.</p>
+        <a class="more" href="docs/manual/#testing-your-code">Testing your code →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap narrow">
+    <h2 class="title">Your QB64pe programs run as they are</h2>
+    <p class="sub">Open a <code>.bas</code> file you already have. It needs no settings file and no changes.</p>
+    <ul class="ticks">
+      <li>The QB64pe 4.7.0 dialect and QB64pe's command-line options.</li>
+      <li>Output checked against QB64pe's on thousands of test programs.</li>
+      <li>Real programs too: Civil War Strategy, about 5,000 lines, compiles and runs the same.</li>
+      <li>Every deliberate difference is on one list you can read.</li>
+    </ul>
+    <a class="btn light" href="docs/coming-from-qb64pe/">Coming from QB64pe</a>
+    <a class="btn light" href="docs/coming-from-qb45/">Coming from QuickBASIC 4.5</a>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2 class="title">Look a word up</h2>
+    <p class="sub">The language reference has a page for every statement, function and metacommand. Each page
+      says what the word does, which errors it gives, and shows an example whose output was recorded.</p>
+    <div class="words">{{chips}}<a href="docs/#by-area">All {{entries}} pages →</a></div>
+    <p class="sub">The {{chapters}} chapters tell how each area of the language works as a whole:
+      <a href="docs/#chapters">the chapters</a>.</p>
+  </div>
+</section>
+</main>

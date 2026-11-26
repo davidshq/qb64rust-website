@@ -1,0 +1,466 @@
+"""Tests of build.py on the fixture in tests/fixture, a small checkout written for them.
+
+Run: python -m unittest discover tests
+"""
+
+import html
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import build  # noqa: E402
+
+FIXTURE = Path(__file__).resolve().parent / "fixture"
+
+
+class Checkout:
+    """A copy of the fixture in a temporary folder, to change and build."""
+
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.path = self.root / "checkout"
+        shutil.copytree(FIXTURE, self.path)
+        self.out = self.root / "out"
+        self.site = None
+
+    def write(self, rel, text):
+        p = self.path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def append(self, rel, text):
+        """Add text at the end of a file; returns the line number of the text's first line."""
+        p = self.path / rel
+        old = p.read_text(encoding="utf-8")
+        if not old.endswith("\n"):
+            old += "\n"
+        p.write_text(old + text, encoding="utf-8")
+        return old.count("\n") + 1
+
+    def build(self):
+        self.site = build.Site(self.path)
+        self.site.build(self.out, search=False)
+        return self.site
+
+    def page(self, addr):
+        return (self.out / addr / "index.html").read_text(encoding="utf-8")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-C", str(self.path),
+                        *args], check=True, capture_output=True)
+
+    def close(self):
+        self.tmp.cleanup()
+
+
+class Built(unittest.TestCase):
+    """Tests that read one build of the unchanged fixture."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.c = Checkout()
+        cls.site = cls.c.build()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.c.close()
+
+    def page(self, addr):
+        return self.c.page(addr)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# site-build
+
+class Addresses(unittest.TestCase):
+    def test_each_kind_of_document_has_its_address(self):
+        docs = {d.src: d.addr for d in build.find_documents(FIXTURE)}
+        self.assertEqual(docs["docs/QUICKSTART.md"], "start/")
+        self.assertEqual(docs["docs/MANUAL.md"], "docs/manual/")
+        self.assertEqual(docs["vscode/README.md"], "docs/vscode/")
+        self.assertEqual(docs["docs/DIVERGENCES-QB64PE.md"], "docs/differences-qb64pe/")
+        self.assertEqual(docs["docs/reference/README.md"], "docs/")
+        self.assertEqual(docs["docs/reference/coming-from-qb64pe.md"], "docs/coming-from-qb64pe/")
+        self.assertEqual(docs["docs/reference/entries/left-str.md"], "docs/reference/left-str/")
+        self.assertEqual(docs["docs/reference/chapters/strings.md"], "docs/chapters/strings/")
+
+    def test_a_project_record_is_not_shown(self):
+        docs = {d.src for d in build.find_documents(FIXTURE)}
+        self.assertNotIn("docs/STATUS.md", docs)
+
+    def test_no_checkout_fails_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = build.main([str(Path(tmp) / "empty"), "--out", str(out), "--no-search"])
+            self.assertEqual(code, 1)
+            self.assertFalse(out.exists())
+            with self.assertRaisesRegex(build.BuildError, "no docs folder"):
+                build.Site(Path(tmp))
+
+    def test_a_missing_listed_document_fails(self):
+        c = Checkout()
+        try:
+            (c.path / "docs/QUICKSTART.md").unlink()
+            with self.assertRaisesRegex(build.BuildError, r"docs/QUICKSTART\.md: missing"):
+                c.build()
+            self.assertFalse(c.out.exists())
+        finally:
+            c.close()
+
+    def test_a_reference_folder_the_build_does_not_know_fails(self):
+        c = Checkout()
+        try:
+            c.write("docs/reference/other/x.md", "# X\n")
+            with self.assertRaisesRegex(build.BuildError, "does not know where"):
+                c.build()
+        finally:
+            c.close()
+
+
+class Anchors(Built):
+    def test_github_slugs(self):
+        self.assertEqual(build.github_slug("What's new?"), "whats-new")
+        self.assertEqual(build.github_slug("1. Choose a download"), "1-choose-a-download")
+        self.assertEqual(build.github_slug("Language server (qb64rust)"), "language-server-qb64rust")
+
+    def test_headings_get_githubs_anchors(self):
+        manual = self.page("docs/manual/")
+        for anchor in ("options", "options-1", "whats-new", "the--x-option", "on-linux"):
+            self.assertIn(f'id="{anchor}"', manual)
+
+
+class Links(Built):
+    def test_a_link_to_a_shown_document_with_an_anchor(self):
+        self.assertIn('href="../docs/manual/#on-linux"', self.page("start/"))
+
+    def test_a_link_between_reference_pages(self):
+        self.assertIn('href="../../../docs/reference/right-str/#behavior"', self.page("docs/reference/left-str/"))
+
+    def test_a_link_to_another_file_goes_to_github(self):
+        manual = self.page("docs/manual/")
+        self.assertIn(f'href="{build.GITHUB}/blob/main/tools/thing/README.md"', manual)
+        self.assertIn(f'href="{build.GITHUB}/tree/main/tools/thing"', manual)
+
+    def test_outside_and_same_page_links_stay(self):
+        manual = self.page("docs/manual/")
+        self.assertIn('href="https://example.org/page"', manual)
+        self.assertIn('href="#on-linux"', manual)
+
+    def test_html_in_the_text_is_shown_as_text(self):
+        self.assertIn("&lt;name&gt;", self.page("docs/porting-pds/"))
+
+
+class BrokenLinks(unittest.TestCase):
+    def check(self, text, *expected):
+        c = Checkout()
+        try:
+            line = c.append("docs/GLOSSARY.md", text) + text.split("See")[0].count("\n")
+            with self.assertRaises(build.BuildError) as cm:
+                c.build()
+            message = str(cm.exception)
+            self.assertIn(f"docs/GLOSSARY.md:{line}:", message)
+            for e in expected:
+                self.assertIn(e, message)
+        finally:
+            c.close()
+
+    def test_a_link_to_a_missing_file_fails(self):
+        self.check("\nSee [nothing](reference/entries/no-such-word.md).\n", "no-such-word.md", "does not exist")
+
+    def test_a_link_to_a_missing_heading_fails(self):
+        self.check("\nSee [nothing](MANUAL.md#no-such-heading).\n", "#no-such-heading", "does not have")
+
+    def test_a_link_out_of_the_checkout_fails(self):
+        self.check("\nSee [nothing](../../outside.md).\n", "out of the checkout")
+
+
+class Version(unittest.TestCase):
+    def test_no_git_names_the_version(self):
+        c = Checkout()
+        try:
+            c.build()
+            self.assertIn("Documentation for version 9.8.7.", c.page("docs/manual/"))
+        finally:
+            c.close()
+
+    def test_a_commit_after_the_release_and_uncommitted_files(self):
+        c = Checkout()
+        try:
+            c.git("init", "-q")
+            c.git("add", "-A")
+            c.git("commit", "-q", "-m", "fixture")
+            site = c.build()
+            short = site.commit[:7]
+            manual = c.page("docs/manual/")
+            self.assertIn(f"Documentation for version 9.8.7, with changes made after it (commit {short}).", manual)
+            self.assertNotIn("not committed", manual)
+            self.assertIn(f"{build.GITHUB}/blob/{site.commit}/tools/thing/README.md", manual)
+
+            c.git("tag", "vscode-v9.8.7")
+            c.build()
+            manual = c.page("docs/manual/")
+            self.assertIn("Documentation for version 9.8.7.", manual)
+            self.assertNotIn("changes made after", manual)
+
+            c.append("docs/MANUAL.md", "\nAn edit.\n")
+            c.build()
+            self.assertIn("Built from files that are not committed.", c.page("docs/manual/"))
+        finally:
+            c.close()
+
+
+class Private(unittest.TestCase):
+    def test_a_path_of_the_checkout_in_a_document_fails_the_build(self):
+        c = Checkout()
+        try:
+            c.append("docs/GLOSSARY.md", f"\nBuilt in {c.path.resolve()}.\n")
+            with self.assertRaisesRegex(build.BuildError, "private"):
+                c.build()
+        finally:
+            c.close()
+
+
+class Output(unittest.TestCase):
+    def test_a_second_build_leaves_no_old_page(self):
+        c = Checkout()
+        try:
+            c.build()
+            (c.out / "old").mkdir()
+            (c.out / "old" / "index.html").write_text("old", encoding="utf-8")
+            c.build()
+            self.assertFalse((c.out / "old").exists())
+        finally:
+            c.close()
+
+    def test_a_folder_no_build_wrote_is_not_emptied(self):
+        c = Checkout()
+        try:
+            c.out.mkdir()
+            (c.out / "mine.txt").write_text("keep", encoding="utf-8")
+            with self.assertRaisesRegex(build.BuildError, "no build wrote"):
+                c.build()
+            self.assertTrue((c.out / "mine.txt").exists())
+        finally:
+            c.close()
+
+    def test_a_link_inside_the_site_that_leads_nowhere_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "index.html").write_text('<a href="docs/">x</a><a href="#here">y</a>', encoding="utf-8")
+            with self.assertRaisesRegex(build.BuildError, "leads to no file"):
+                build.check_site_links(out)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# site-pages
+
+class Home(Built):
+    def test_the_button_names_the_version_and_the_page_count(self):
+        home = self.page("")
+        self.assertIn("Version 9.8.7 for Windows and Linux", home)
+        entries = len(list((FIXTURE / "docs/reference/entries").glob("*.md")))
+        self.assertIn(f"{entries} reference pages", home)
+
+
+class DocPages(Built):
+    def test_the_sidebar_of_a_reference_page_lists_its_area(self):
+        page = self.page("docs/reference/left-str/")
+        side = page.split('<aside class="side"', 1)[1].split("</aside>", 1)[0]
+        self.assertIn("<h4>Strings</h4>", side)
+        self.assertIn('class="word here" aria-current="page">LEFT$</a>', side)
+        self.assertIn(">RIGHT$</a>", side)
+        self.assertIn(">Images</a>", side)
+
+    def test_the_contents_list_has_each_heading(self):
+        toc = self.page("docs/manual/").split('<nav class="toc"', 1)[1].split("</nav>", 1)[0]
+        for anchor in ("options", "options-1", "whats-new", "the--x-option", "on-linux", "testing-your-code"):
+            self.assertIn(f'href="#{anchor}"', toc)
+
+    def test_the_example_comes_before_the_behavior(self):
+        page = self.page("docs/reference/left-str/")
+        order = [page.index(f"sec sec-{s}") for s in ("syntax", "arguments", "result", "example", "behavior",
+                                                     "errors", "availability", "see-also")]
+        self.assertEqual(order, sorted(order))
+
+    def test_a_page_with_no_example_keeps_its_order(self):
+        page = self.page("docs/reference/right-str/")
+        order = [page.index(f"sec sec-{s}") for s in ("syntax", "behavior", "availability", "see-also")]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_badges(self):
+        self.assertIn('<span class="badge">Function</span>', self.page("docs/reference/left-str/"))
+        self.assertIn('<span class="badge ok">Supported</span>', self.page("docs/reference/left-str/"))
+        self.assertIn('<span class="badge no">Rejected</span>', self.page("docs/reference/right-str/"))
+        self.assertIn('<span class="badge unknown">Not checked</span>', self.page("docs/reference/line/"))
+        self.assertIn('<span class="badge">Metacommand</span>', self.page("docs/reference/meta-include/"))
+
+    def test_the_sources_fold(self):
+        page = self.page("docs/reference/left-str/")
+        fold = page.split('<details class="src"', 1)[1].split("</details>", 1)[0]
+        self.assertIn("(5 source notes)", fold)
+        self.assertIn("A negative count gives", fold)
+        self.assertIn(f'href="{build.GITHUB}/blob/main/verification/v1_strings.bas"', fold)
+        self.assertIn('href="../../../docs/differences-qb64pe/"', fold)
+        self.assertIn('href="../../../docs/differences-qb45/"', fold)
+        self.assertIn(f'href="{build.GITHUB}/blob/main/openspec/specs/language/strings/spec.md"', fold)
+        self.assertIn(f'href="{build.GITHUB}/blob/main/tools/thing/README.md#L1-L2"', fold)
+        self.assertIn("An item of a list", fold)
+        self.assertIn("The table under “Behavior”.", fold)
+        self.assertIn("<code>no\\such\\file</code></p>", fold.replace("; <a", "</p>"))
+        self.assertNotIn("<!--", page)
+
+    def test_a_page_with_no_sources_has_no_fold(self):
+        self.assertNotIn('<details class="src"', self.page("docs/reference/print/"))
+
+    def test_a_chapter_has_its_fold(self):
+        self.assertIn("(1 source note)", self.page("docs/chapters/strings/"))
+
+    def test_the_text_is_not_changed(self):
+        self.assertIn("A count of 0 gives <code>&quot;&quot;</code>.", self.page("docs/reference/left-str/"))
+
+    def test_basic_code_links_its_words(self):
+        page = self.page("docs/reference/left-str/")
+        self.assertIn('<a class="k" href="../../../docs/reference/print/">PRINT</a>', page)
+        self.assertIn('<span class="k">LEFT$</span>', page)  # its own page: no link
+        self.assertIn('<a class="k" href="../../../docs/reference/line-input/">LINE INPUT</a>', page)
+
+
+class Highlighting(unittest.TestCase):
+    PAGES = {"PRINT": "print", "FOR": "print", "TO": "print", "NEXT": "print", "LINE INPUT": "line-input",
+             "LINE": "line", "LEFT$": "left-str", "$INCLUDE": "meta-include", "REM": "rem", "INPUT": "input"}
+
+    def render(self, code, own=""):
+        return build.Highlighter(self.PAGES).render(code, own, "./")
+
+    @staticmethod
+    def text_of(rendered):
+        return html.unescape(re.sub(r"<[^>]+>", "", rendered))
+
+    def test_a_word_inside_a_string_is_no_link(self):
+        out = self.render('PRINT "FOR sale"')
+        self.assertIn('<span class="s">&quot;FOR sale&quot;</span>'.replace("&quot;", '"'), out)
+        self.assertEqual(out.count("<a "), 1)
+
+    def test_comments(self):
+        self.assertIn("<span class=\"c\">' PRINT here</span>", self.render("x = 1 ' PRINT here"))
+        self.assertIn('<span class="c">REM PRINT here</span>', self.render("REM PRINT here"))
+
+    def test_two_words_are_one_link(self):
+        out = self.render('LINE INPUT "Name"; n$')
+        self.assertIn('<a class="k" href="./docs/reference/line-input/">LINE INPUT</a>', out)
+        self.assertNotIn("reference/line/", out)
+
+    def test_a_dollar_function_and_a_metacommand(self):
+        self.assertIn('href="./docs/reference/left-str/">LEFT$</a>', self.render("a$ = LEFT$(b$, 1)"))
+        self.assertIn('href="./docs/reference/meta-include/">$INCLUDE</a>', self.render("$INCLUDE: 'x.bi'"))
+
+    def test_the_word_of_its_own_page_is_no_link(self):
+        out = self.render("PRINT LEFT$(a$, 1)", own="left-str")
+        self.assertIn('<span class="k">LEFT$</span>', out)
+        self.assertNotIn("left-str/", out)
+
+    def test_numbers(self):
+        out = self.render("x = &HFF + 1.5E3 + 2%")
+        for n in ("&amp;HFF", "1.5E3", "2%"):
+            self.assertIn(f'<span class="n">{n}</span>', out)
+
+    def test_the_code_is_unchanged(self):
+        code = ("' head\nREM x\na$ = \"PRINT\" + LEFT$(b$, 2) ' t\nLINE INPUT \"a\"; s$\n"
+                "FOR i = 1 TO 10: PRINT i;: NEXT\n$INCLUDE: 'f.bi'\nx# = .5 & y <> z\n\"open")
+        self.assertEqual(self.text_of(self.render(code)), code)
+
+
+class DocsHome(Built):
+    def test_every_entry_and_chapter_is_linked(self):
+        page = self.page("docs/")
+        for f in (FIXTURE / "docs/reference/entries").glob("*.md"):
+            self.assertIn(f'href="reference/{f.stem}/"', page.replace("../docs/", ""))
+        for f in (FIXTURE / "docs/reference/chapters").glob("*.md"):
+            self.assertIn(f'href="chapters/{f.stem}/"', page.replace("../docs/", ""))
+
+    def test_the_chapters_text_is_only_its_paragraph(self):
+        page = self.page("docs/")
+        self.assertIn("<p>How each area works as a whole.</p>", page)
+
+    def test_the_areas_have_anchors(self):
+        page = self.page("docs/")
+        self.assertIn('id="area-strings"', page)
+        self.assertIn('id="by-area"', page)
+
+
+class Start(Built):
+    def test_the_four_downloads_name_the_version(self):
+        page = self.page("start/")
+        for name in ("qb64rust-win32-x64-9.8.7.vsix", "qb64rust-linux-x64-9.8.7.vsix",
+                     "qb64rust-win-x64-9.8.7.zip", "qb64rust-linux-x64-9.8.7.tar.gz"):
+            self.assertIn(f"/releases/download/vscode-v9.8.7/{name}", page)
+        self.assertEqual(page.count('class="btn '), 4)
+
+    def test_without_scripts_both_ways_are_in_the_page(self):
+        page = self.page("start/")
+        panels = re.findall(r'<section class="tabpanel"[^>]*>', page)
+        self.assertEqual(len(panels), 2)
+        for p in panels:
+            self.assertNotIn("hidden", p)
+        self.assertIn('id="install-the-extension"', page)
+        self.assertIn('id="install-it-on-linux"', page)
+        self.assertIn('href="#install-the-extension"', page)
+
+    def test_the_table_of_downloads_is_replaced(self):
+        page = self.page("start/")
+        self.assertNotIn("<table", page.split('class="choose"', 1)[1].split("</section>", 1)[0])
+        self.assertIn("What your machine needs:", page)
+
+    def test_a_quick_start_without_its_four_sections_fails(self):
+        c = Checkout()
+        try:
+            text = (c.path / "docs/QUICKSTART.md").read_text(encoding="utf-8")
+            c.write("docs/QUICKSTART.md", text.split("## 4. Next steps")[0])
+            with self.assertRaisesRegex(build.BuildError, "four ## sections"):
+                c.build()
+        finally:
+            c.close()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# site-search
+
+class Words(Built):
+    TABLE = [["LEFT$", "left-str", "LEFT$"], ["_LOADIMAGE", "_loadimage", "_LOADIMAGE"],
+             ["$INCLUDE", "meta-include", "$INCLUDE"], ["INPUT", "input", "INPUT"], ["INPUT$", "input-str", "INPUT$"],
+             ["LINE INPUT", "line-input", "LINE INPUT"]]
+
+    def test_the_lookup(self):
+        self.assertEqual(build.lookup_word(self.TABLE, "left$"), ["left-str"])
+        self.assertEqual(build.lookup_word(self.TABLE, "LEFT"), ["left-str"])
+        self.assertEqual(build.lookup_word(self.TABLE, "loadimage"), ["_loadimage"])
+        self.assertEqual(build.lookup_word(self.TABLE, "$INCLUDE"), ["meta-include"])
+        self.assertEqual(build.lookup_word(self.TABLE, "input$"), ["input-str", "input"])
+        self.assertEqual(build.lookup_word(self.TABLE, "input"), ["input", "input-str"])
+        self.assertEqual(build.lookup_word(self.TABLE, "line  input"), ["line-input"])
+        self.assertEqual(build.lookup_word(self.TABLE, "nothing"), [])
+
+    def test_the_word_list_is_written(self):
+        table = json.loads((self.c.out / "words.json").read_text(encoding="utf-8"))
+        self.assertIn(["PRINT USING", "print", "PRINT"], table)
+        self.assertEqual(build.lookup_word(table, "loadimage"), ["_loadimage"])
+
+    def test_the_documentation_is_marked_for_search(self):
+        self.assertIn("data-pagefind-body", self.page("docs/reference/left-str/"))
+        self.assertIn("data-pagefind-body", self.page("start/"))
+        self.assertNotIn("data-pagefind-body", self.page(""))
+        self.assertNotIn("data-pagefind-body", self.page("docs/"))
+        fold = self.page("docs/reference/left-str/").split('<details class="src"', 1)[1][:60]
+        self.assertIn('data-pagefind-ignore="all"', fold)
+
+
+if __name__ == "__main__":
+    unittest.main()

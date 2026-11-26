@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="stylesheet" href="{{root}}static/site.css">
+<script src="{{root}}static/site.js" defer></script>
+<noscript><style>.top nav { display: flex !important; } .menu, .search { display: none !important; }</style></noscript>
+</head>
+<body data-root="{{root}}">
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{root}}">QB64<b>Rust</b></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="topnav">Menu</button>
+    <nav id="topnav" aria-label="Main">
+      <a href="{{root}}start/"{{here_start}}>Get started</a>
+      <a href="{{root}}docs/"{{here_docs}}>Documentation</a>
+      <a href="{{root}}docs/#by-area"{{here_ref}}>Language reference</a>
+      <a class="gh" href="{{github}}">GitHub</a>
+    </nav>
+    <button class="search" type="button" data-search-open hidden><span>Search the docs</span><kbd>/</kbd></button>
+  </div>
+</header>
+
+{{body}}
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="{{root}}start/">Get started</a>
+      <a href="{{root}}docs/">Documentation</a>
+      <a href="{{releases}}">Downloads</a>
+      <a href="{{issues}}">Report a problem</a>
+      <a href="{{github}}">GitHub</a>
+    </div>
+    <div class="about">
+      <p>{{version_note}}</p>
+      <p>QB64Rust is MIT licensed. It is not part of the QB64 Phoenix Edition project.</p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="finder" class="finder" aria-label="Search the documentation">
+  <form method="dialog" class="finder-bar">
+    <label class="sr" for="finder-input">Search the documentation</label>
+    <input id="finder-input" type="search" placeholder="A word such as LEFT$, or what you want to do" autocomplete="off">
+    <button type="submit" class="close">Close</button>
+  </form>
+  <p class="finder-note" role="status"></p>
+  <ul class="results"></ul>
+</dialog>
+</body>
+</html>
