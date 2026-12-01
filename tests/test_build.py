@@ -86,7 +86,7 @@ class Addresses(unittest.TestCase):
         self.assertEqual(docs["docs/QUICKSTART.md"], "start/")
         self.assertEqual(docs["docs/MANUAL.md"], "docs/manual/")
         self.assertEqual(docs["vscode/README.md"], "docs/vscode/")
-        self.assertEqual(docs["docs/DIVERGENCES-QB64PE.md"], "docs/differences-qb64pe/")
+        self.assertEqual(docs["docs/divergences/DIVERGENCES-QB64PE.md"], "docs/differences-qb64pe/")
         self.assertEqual(docs["docs/reference/README.md"], "docs/")
         self.assertEqual(docs["docs/reference/coming-from-qb64pe.md"], "docs/coming-from-qb64pe/")
         self.assertEqual(docs["docs/reference/entries/left-str.md"], "docs/reference/left-str/")
@@ -94,7 +94,7 @@ class Addresses(unittest.TestCase):
 
     def test_a_project_record_is_not_shown(self):
         docs = {d.src for d in build.find_documents(FIXTURE)}
-        self.assertNotIn("docs/STATUS.md", docs)
+        self.assertNotIn("docs/todo/STATUS.md", docs)
 
     def test_no_checkout_fails_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -104,6 +104,24 @@ class Addresses(unittest.TestCase):
             self.assertFalse(out.exists())
             with self.assertRaisesRegex(build.BuildError, "no docs folder"):
                 build.Site(Path(tmp))
+
+    def test_a_checkout_from_before_the_move_builds(self):
+        # QB64Rust moved the two registers into docs/divergences/ on 2026-11-30; tag 0.4.0 has them in docs/.
+        c = Checkout()
+        try:
+            for name in ("DIVERGENCES-QB64PE", "DIVERGENCES-QB45"):
+                (c.path / f"docs/divergences/{name}.md").rename(c.path / f"docs/{name}.md")
+                page = c.path / f"docs/reference/coming-from-{name[12:].lower()}.md"
+                page.write_text(page.read_text(encoding="utf-8").replace("../divergences/", "../"),
+                                encoding="utf-8")
+            docs = {d.src: d.addr for d in build.find_documents(c.path)}
+            self.assertEqual(docs["docs/DIVERGENCES-QB64PE.md"], "docs/differences-qb64pe/")
+            self.assertEqual(docs["docs/DIVERGENCES-QB45.md"], "docs/differences-qb45/")
+            c.build()
+            self.assertIn('<a href="../../docs/differences-qb64pe/">the differences</a>',
+                          c.page("docs/coming-from-qb64pe"))
+        finally:
+            c.close()
 
     def test_a_missing_listed_document_fails(self):
         c = Checkout()

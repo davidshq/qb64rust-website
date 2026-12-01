@@ -26,16 +26,21 @@ SHALL need no network access and no program other than Python and the packages n
 
 ### Requirement: The documents the site shows
 The build SHALL make a page from each of these files of the checkout: `docs\QUICKSTART.md`, `docs\MANUAL.md`,
-`vscode\README.md`, `docs\DIVERGENCES-QB64PE.md`, `docs\DIVERGENCES-QB45.md`, `docs\GLOSSARY.md`,
-`docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\`. It SHALL make a page from no other
-document.
+`vscode\README.md`, `docs\divergences\DIVERGENCES-QB64PE.md`, `docs\divergences\DIVERGENCES-QB45.md`,
+`docs\GLOSSARY.md`, `docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\`. It SHALL make a page
+from no other document. When a divergence register is not in `docs\divergences\`, the build SHALL take it from
+`docs\`, where QB64Rust kept it until 2026-11-30.
+
+#### Scenario: A checkout from before the registers moved
+- **WHEN** the checkout is of tag 0.4.0, with `docs\DIVERGENCES-QB64PE.md` and `docs\DIVERGENCES-QB45.md`
+- **THEN** the build makes the same two pages from them, at the same addresses
 
 #### Scenario: Every reference page is built
 - **WHEN** `docs\reference\entries\` holds 401 files
 - **THEN** the output holds 401 reference pages, one per file
 
 #### Scenario: A project record is not shown
-- **WHEN** the checkout holds `docs\STATUS.md` and `docs\DECISIONS.md`
+- **WHEN** the checkout holds `docs\todo\STATUS.md` and `docs\DECISIONS.md`
 - **THEN** the output holds no page made from either
 
 #### Scenario: A listed document is missing

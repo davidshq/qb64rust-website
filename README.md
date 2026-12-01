@@ -55,9 +55,11 @@ These steps are the maintainer's. Menu names are GitHub's, as of November 2026.
    prompt, `gh workflow run pages.yml -f qb64rust_ref=vscode-v0.4.0` does the same.
 5. When the run ends, its "deploy" job shows the site's address. Open it and try a search.
 
+Steps 1 to 3 are done once; step 4 is what you repeat to publish again.
+
 Publish from a release tag, so that the site describes the version people download. The tag `vscode-v0.3.0`
-is too old: it has no language reference and no quick start, so the first publication waits for the next
-release.
+is too old: it has no language reference and no quick start. So the first publication, on 2026-11-26, was
+built from QB64Rust's `main` at `48649a8`, as a one-time exception. Publish from the next release's tag.
 
 ## How it is made
 

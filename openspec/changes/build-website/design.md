@@ -73,7 +73,7 @@ Each page is a folder with an `index.html`, so addresses have no `.html`:
 | documentation front page | `/docs/` |
 | `docs\MANUAL.md` | `/docs/manual/` |
 | `vscode\README.md` | `/docs/vscode/` |
-| `docs\DIVERGENCES-QB64PE.md`, `DIVERGENCES-QB45.md` | `/docs/differences-qb64pe/`, `/docs/differences-qb45/` |
+| `docs\divergences\DIVERGENCES-QB64PE.md`, `DIVERGENCES-QB45.md` (in `docs\` before 2026-11-30) | `/docs/differences-qb64pe/`, `/docs/differences-qb45/` |
 | `docs\GLOSSARY.md`, `PORTING-PDS.md` | `/docs/glossary/`, `/docs/porting-pds/` |
 | `docs\reference\entries\<page>.md` | `/docs/reference/<page>/` |
 | `docs\reference\chapters\<name>.md` | `/docs/chapters/<name>/` |

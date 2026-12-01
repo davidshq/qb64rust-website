@@ -48,12 +48,19 @@ GUIDES = [
     ("docs/QUICKSTART.md", "start/", "start", "Quick start"),
     ("docs/MANUAL.md", "docs/manual/", "guide", "The manual"),
     ("vscode/README.md", "docs/vscode/", "guide", "The VS Code extension"),
-    ("docs/DIVERGENCES-QB64PE.md", "docs/differences-qb64pe/", "guide", "Differences from QB64pe"),
-    ("docs/DIVERGENCES-QB45.md", "docs/differences-qb45/", "guide", "Differences from QuickBASIC 4.5"),
+    ("docs/divergences/DIVERGENCES-QB64PE.md", "docs/differences-qb64pe/", "guide", "Differences from QB64pe"),
+    ("docs/divergences/DIVERGENCES-QB45.md", "docs/differences-qb45/", "guide", "Differences from QuickBASIC 4.5"),
     ("docs/GLOSSARY.md", "docs/glossary/", "guide", "Glossary"),
     ("docs/PORTING-PDS.md", "docs/porting-pds/", "guide", "Porting from BASIC PDS 7.1"),
 ]
 LABELS = {src: label for src, _, _, label in GUIDES}
+
+# Where a listed document was before QB64Rust moved it (2026-11-30). A checkout of an earlier tag, such as
+# 0.4.0, still has it there. The build takes the earlier place when the listed one is missing.
+EARLIER = {
+    "docs/divergences/DIVERGENCES-QB64PE.md": "docs/DIVERGENCES-QB64PE.md",
+    "docs/divergences/DIVERGENCES-QB45.md": "docs/DIVERGENCES-QB45.md",
+}
 
 
 @dataclass
@@ -72,6 +79,8 @@ def find_documents(checkout: Path) -> list[Doc]:
         raise BuildError(f"{checkout}: no docs folder here. Give the path of a QB64Rust checkout")
     docs = []
     for src, addr, kind, _ in GUIDES:
+        if not (checkout / src).is_file() and src in EARLIER and (checkout / EARLIER[src]).is_file():
+            src = EARLIER[src]
         if not (checkout / src).is_file():
             raise BuildError(f"{src}: missing from the checkout, and the site shows it")
         docs.append(Doc(src, addr, kind))
@@ -275,6 +284,9 @@ class Site:
         self.checkout = checkout
         self.docs = find_documents(checkout)
         self.by_src = {d.src: d for d in self.docs}
+        for src, earlier in EARLIER.items():
+            if src not in self.by_src:
+                self.by_src[src] = self.by_src[earlier]
         self.inventory = json.loads((checkout / "docs/reference/inventory.json").read_text(encoding="utf-8"))
         self.read_state()
         self.md = self.make_markdown()
@@ -301,7 +313,8 @@ class Site:
         if self.commit:
             tags = (git(self.checkout, "tag", "--points-at", "HEAD") or "").split()
             self.release = f"vscode-v{self.version}" in tags
-            paths = [src for src, *_ in GUIDES] + ["docs/reference", "vscode/package.json"]
+            paths = ([d.src for d in self.docs if d.kind in ("start", "guide")]
+                     + ["docs/reference", "vscode/package.json"])
             self.dirty = bool(git(self.checkout, "status", "--porcelain", "--", *paths))
 
     def version_note(self) -> str:
@@ -479,7 +492,8 @@ class Site:
         label = f"<code>{html.escape(s, quote=False)}</code>"
         m = re.fullmatch(r"([DQ])-\d+", s)
         if m:
-            target = "docs/DIVERGENCES-QB64PE.md" if m.group(1) == "D" else "docs/DIVERGENCES-QB45.md"
+            target = ("docs/divergences/DIVERGENCES-QB64PE.md" if m.group(1) == "D"
+                      else "docs/divergences/DIVERGENCES-QB45.md")
             return f'<a href="{link(doc.addr, self.by_src[target].addr)}">{label}</a>'
         m = re.fullmatch(r"read:\s*(.+?)(?::(\d+)(?:-(\d+))?)?", s)
         if m:
@@ -557,7 +571,8 @@ class Site:
         out.append(a(None, "Every word, by area", link(doc.addr, "docs/#by-area")))
         out += [a(d, d.title) for d in others]
         out.append("<h4>The project</h4>")
-        for src in ("docs/DIVERGENCES-QB64PE.md", "docs/DIVERGENCES-QB45.md", "docs/GLOSSARY.md"):
+        for src in ("docs/divergences/DIVERGENCES-QB64PE.md", "docs/divergences/DIVERGENCES-QB45.md",
+                    "docs/GLOSSARY.md"):
             out.append(a(self.by_src[src], LABELS[src]))
         return "".join(out)
 
