@@ -92,6 +92,24 @@ class Addresses(unittest.TestCase):
         self.assertEqual(docs["docs/reference/entries/left-str.md"], "docs/reference/left-str/")
         self.assertEqual(docs["docs/reference/chapters/strings.md"], "docs/chapters/strings/")
 
+    def test_the_guide_and_the_two_glossaries_have_their_addresses(self):
+        docs = {d.src: d.addr for d in build.find_documents(FIXTURE)}
+        self.assertEqual(docs["docs/guide/README.md"], "docs/guide/")
+        self.assertEqual(docs["docs/guide/cookbook/say-hello.md"], "docs/guide/cookbook/say-hello/")
+        self.assertEqual(docs["docs/reference/glossary.md"], "docs/glossary/")
+        self.assertEqual(docs["docs/GLOSSARY.md"], "docs/compiler-glossary/")
+
+    def test_a_checkout_with_no_guide_builds(self):
+        # The guide is in QB64Rust since 2026-12-03; release 0.4.0 has none.
+        c = Checkout()
+        try:
+            shutil.rmtree(c.path / "docs/guide")
+            c.build()
+            self.assertFalse((c.out / "docs/guide").exists())
+            self.assertNotIn(">The guide</a>", c.page("docs/manual"))
+        finally:
+            c.close()
+
     def test_a_project_record_is_not_shown(self):
         docs = {d.src for d in build.find_documents(FIXTURE)}
         self.assertNotIn("docs/todo/STATUS.md", docs)
@@ -289,6 +307,20 @@ class Home(Built):
 
 
 class DocPages(Built):
+    def test_a_recipe_page_links_the_guide_and_the_reference(self):
+        page = self.page("docs/guide/cookbook/say-hello/")
+        crumbs = page.split("<h1", 1)[0]
+        self.assertIn('<a href="../../../../docs/guide/">The guide</a>', crumbs)
+        self.assertIn('<a href="../../../../docs/reference/print/"><code>PRINT</code></a>', page)
+        self.assertIn('<pre class="code basic">', page)
+        self.assertNotIn("begin generated", page)
+
+    def test_the_sidebar_names_the_guide_and_the_compiler_glossary(self):
+        side = self.page("docs/manual/").split('<aside class="side"', 1)[1].split("</aside>", 1)[0]
+        self.assertIn('<a href="../../docs/guide/">The guide</a>', side)
+        self.assertIn('<a href="../../docs/compiler-glossary/">Compiler glossary</a>', side)
+        self.assertIn('<a href="../../docs/glossary/">Glossary of BASIC terms</a>', side)
+
     def test_the_sidebar_of_a_reference_page_lists_its_area(self):
         page = self.page("docs/reference/left-str/")
         side = page.split('<aside class="side"', 1)[1].split("</aside>", 1)[0]

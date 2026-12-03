@@ -74,7 +74,8 @@ Each page is a folder with an `index.html`, so addresses have no `.html`:
 | `docs\MANUAL.md` | `/docs/manual/` |
 | `vscode\README.md` | `/docs/vscode/` |
 | `docs\divergences\DIVERGENCES-QB64PE.md`, `DIVERGENCES-QB45.md` (in `docs\` before 2026-11-30) | `/docs/differences-qb64pe/`, `/docs/differences-qb45/` |
-| `docs\GLOSSARY.md`, `PORTING-PDS.md` | `/docs/glossary/`, `/docs/porting-pds/` |
+| `docs\GLOSSARY.md`, `PORTING-PDS.md` | `/docs/compiler-glossary/` (`/docs/glossary/` until 2026-12-03, now the reference's glossary of BASIC terms), `/docs/porting-pds/` |
+| `docs\guide\README.md`, `docs\guide\<folder>\<name>.md` (since 2026-12-03) | `/docs/guide/`, `/docs/guide/<folder>/<name>/` |
 | `docs\reference\entries\<page>.md` | `/docs/reference/<page>/` |
 | `docs\reference\chapters\<name>.md` | `/docs/chapters/<name>/` |
 | `docs\reference\<other>.md` | `/docs/<other>/` |

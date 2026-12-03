@@ -50,10 +50,12 @@ GUIDES = [
     ("vscode/README.md", "docs/vscode/", "guide", "The VS Code extension"),
     ("docs/divergences/DIVERGENCES-QB64PE.md", "docs/differences-qb64pe/", "guide", "Differences from QB64pe"),
     ("docs/divergences/DIVERGENCES-QB45.md", "docs/differences-qb45/", "guide", "Differences from QuickBASIC 4.5"),
-    ("docs/GLOSSARY.md", "docs/glossary/", "guide", "Glossary"),
+    # Not docs/glossary/: that is the reference's glossary of BASIC terms, docs/reference/glossary.md.
+    ("docs/GLOSSARY.md", "docs/compiler-glossary/", "guide", "Compiler glossary"),
     ("docs/PORTING-PDS.md", "docs/porting-pds/", "guide", "Porting from BASIC PDS 7.1"),
 ]
 LABELS = {src: label for src, _, _, label in GUIDES}
+GUIDE_INDEX = "docs/guide/README.md"
 
 # Where a listed document was before QB64Rust moved it (2026-11-30). A checkout from before the move, such as
 # release 0.4.0 (main at 1a732ef), still has it there. The build takes the earlier place when the listed one is missing.
@@ -102,6 +104,13 @@ def find_documents(checkout: Path) -> list[Doc]:
             docs.append(Doc(src, f"docs/chapters/{path.stem}/", "chapter"))
         else:
             raise BuildError(f"{src}: the build does not know where a page from this folder goes")
+    # The guide beside the reference (QB64Rust's docs/guide/, since 2026-12-03). An earlier checkout has none.
+    guide = checkout / "docs" / "guide"
+    if (guide / "README.md").is_file():
+        for path in sorted(guide.rglob("*.md")):
+            src = path.relative_to(checkout).as_posix()
+            folder = path.parent if path.name == "README.md" else path.with_suffix("")
+            docs.append(Doc(src, folder.relative_to(checkout).as_posix() + "/", "guide"))
     seen: dict[str, str] = {}
     for d in docs:
         if d.addr in seen:
@@ -563,6 +572,8 @@ class Site:
         out = ["<h4>Using QB64Rust</h4>"]
         for src in ("docs/QUICKSTART.md", "docs/MANUAL.md", "vscode/README.md"):
             out.append(a(self.by_src[src], LABELS[src]))
+        if GUIDE_INDEX in self.by_src:
+            out.append(a(self.by_src[GUIDE_INDEX], "The guide"))
         out += [a(d, d.title) for d in coming]
         out.append(a(self.by_src["docs/PORTING-PDS.md"], LABELS["docs/PORTING-PDS.md"]))
         out.append("<h4>The language, by chapter</h4>")
@@ -680,6 +691,9 @@ class Site:
         elif doc.kind == "chapter":
             crumbs = (f'<a href="{link(doc.addr, "docs/")}">Documentation</a> › '
                       f'<a href="{link(doc.addr, "docs/#chapters")}">Chapters</a>')
+        elif doc.src.startswith("docs/guide/") and doc.src != GUIDE_INDEX:
+            crumbs = (f'<a href="{link(doc.addr, "docs/")}">Documentation</a> › '
+                      f'<a href="{link(doc.addr, self.by_src[GUIDE_INDEX].addr)}">The guide</a>')
         else:
             crumbs = f'<a href="{link(doc.addr, "docs/")}">Documentation</a>'
         # The title, then the badges, then the rest of what comes before the first ## heading.

@@ -27,9 +27,20 @@ SHALL need no network access and no program other than Python and the packages n
 ### Requirement: The documents the site shows
 The build SHALL make a page from each of these files of the checkout: `docs\QUICKSTART.md`, `docs\MANUAL.md`,
 `vscode\README.md`, `docs\divergences\DIVERGENCES-QB64PE.md`, `docs\divergences\DIVERGENCES-QB45.md`,
-`docs\GLOSSARY.md`, `docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\`. It SHALL make a page
-from no other document. When a divergence register is not in `docs\divergences\`, the build SHALL take it from
-`docs\`, where QB64Rust kept it until 2026-11-30.
+`docs\GLOSSARY.md`, `docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\` and under `docs\guide\`.
+It SHALL make a page from no other document. When a divergence register is not in `docs\divergences\`, the build
+SHALL take it from `docs\`, where QB64Rust kept it until 2026-11-30. A checkout with no `docs\guide\`, from
+before 2026-12-03, SHALL build without the guide. `docs\GLOSSARY.md` SHALL be the page `docs/compiler-glossary/`,
+named "Compiler glossary", since `docs/glossary/` is the reference's glossary of BASIC terms.
+
+#### Scenario: The guide's pages
+- **WHEN** the checkout holds `docs\guide\README.md` and `docs\guide\cookbook\read-a-line.md`
+- **THEN** the output holds the pages `docs/guide/` and `docs/guide/cookbook/read-a-line/`, and the sidebar of
+  each documentation page links "The guide"
+
+#### Scenario: A checkout with no guide
+- **WHEN** the checkout has no `docs\guide\`
+- **THEN** the build succeeds, and no page links a guide
 
 #### Scenario: A checkout from before the registers moved
 - **WHEN** the checkout is of release 0.4.0, with `docs\DIVERGENCES-QB64PE.md` and `docs\DIVERGENCES-QB45.md`
