@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       qb64rust_ref:
-        description: "The QB64Rust tag or commit whose documents the site shows, such as vscode-v0.4.0"
+        description: "The QB64Rust tag or commit whose documents the site shows, such as v0.4.0"
         required: true
         type: string
 

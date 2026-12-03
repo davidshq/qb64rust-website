@@ -124,7 +124,7 @@ that. Pagefind's weighting (`data-pagefind-weight`, 0 to 10) raises a title's ra
 
 ### D7. Which documents the published site shows
 
-The user's decision is that the site describes the released version. The last release, `vscode-v0.3.0` of
+The user's decision is that the site describes the released version. The last release, `v0.3.0` of
 2026-11-07, has no `docs\reference\` and no `docs\QUICKSTART.md`: 0 of the 401 pages exist at that tag. So:
 
 - The build takes a path, not a tag. Which commit that path holds is the caller's business.

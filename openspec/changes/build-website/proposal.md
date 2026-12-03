@@ -63,6 +63,6 @@ None. This repo has no specs yet.
 - **Dependencies**: Python 3.12, a Markdown library and Pagefind, each pinned in `requirements.txt`. No Node.
 - **Outside services**: GitHub Pages and GitHub Actions. Enabling Pages on the repo, and pushing the repo to
   GitHub at all, are the user's steps.
-- **A constraint found while planning**: the last release tag, `vscode-v0.3.0`, has no language reference and
+- **A constraint found while planning**: the last release tag, `v0.3.0`, has no language reference and
   no `QUICKSTART.md`. Both were written after it. So the first publication cannot show "the documents of the
   release". `design.md` decision D7 says what to do about it.

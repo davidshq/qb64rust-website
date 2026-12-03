@@ -106,7 +106,7 @@ class Addresses(unittest.TestCase):
                 build.Site(Path(tmp))
 
     def test_a_checkout_from_before_the_move_builds(self):
-        # QB64Rust moved the two registers into docs/divergences/ on 2026-11-30; tag 0.4.0 has them in docs/.
+        # QB64Rust moved the two registers into docs/divergences/ on 2026-11-30; release 0.4.0 has them in docs/.
         c = Checkout()
         try:
             for name in ("DIVERGENCES-QB64PE", "DIVERGENCES-QB45"):
@@ -222,7 +222,7 @@ class Version(unittest.TestCase):
             self.assertNotIn("not committed", manual)
             self.assertIn(f"{build.GITHUB}/blob/{site.commit}/tools/thing/README.md", manual)
 
-            c.git("tag", "vscode-v9.8.7")
+            c.git("tag", "v9.8.7")
             c.build()
             manual = c.page("docs/manual/")
             self.assertIn("Documentation for version 9.8.7.", manual)
@@ -419,7 +419,7 @@ class Start(Built):
         page = self.page("start/")
         for name in ("qb64rust-win32-x64-9.8.7.vsix", "qb64rust-linux-x64-9.8.7.vsix",
                      "qb64rust-win-x64-9.8.7.zip", "qb64rust-linux-x64-9.8.7.tar.gz"):
-            self.assertIn(f"/releases/download/vscode-v9.8.7/{name}", page)
+            self.assertIn(f"/releases/download/v9.8.7/{name}", page)
         self.assertEqual(page.count('class="btn '), 4)
 
     def test_without_scripts_both_ways_are_in_the_page(self):

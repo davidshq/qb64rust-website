@@ -32,7 +32,7 @@ from no other document. When a divergence register is not in `docs\divergences\`
 `docs\`, where QB64Rust kept it until 2026-11-30.
 
 #### Scenario: A checkout from before the registers moved
-- **WHEN** the checkout is of tag 0.4.0, with `docs\DIVERGENCES-QB64PE.md` and `docs\DIVERGENCES-QB45.md`
+- **WHEN** the checkout is of release 0.4.0, with `docs\DIVERGENCES-QB64PE.md` and `docs\DIVERGENCES-QB45.md`
 - **THEN** the build makes the same two pages from them, at the same addresses
 
 #### Scenario: Every reference page is built

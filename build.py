@@ -55,8 +55,8 @@ GUIDES = [
 ]
 LABELS = {src: label for src, _, _, label in GUIDES}
 
-# Where a listed document was before QB64Rust moved it (2026-11-30). A checkout of an earlier tag, such as
-# 0.4.0, still has it there. The build takes the earlier place when the listed one is missing.
+# Where a listed document was before QB64Rust moved it (2026-11-30). A checkout from before the move, such as
+# release 0.4.0 (main at 1a732ef), still has it there. The build takes the earlier place when the listed one is missing.
 EARLIER = {
     "docs/divergences/DIVERGENCES-QB64PE.md": "docs/DIVERGENCES-QB64PE.md",
     "docs/divergences/DIVERGENCES-QB45.md": "docs/DIVERGENCES-QB45.md",
@@ -312,7 +312,7 @@ class Site:
             self.commit = git(self.checkout, "rev-parse", "HEAD")
         if self.commit:
             tags = (git(self.checkout, "tag", "--points-at", "HEAD") or "").split()
-            self.release = f"vscode-v{self.version}" in tags
+            self.release = f"v{self.version}" in tags
             paths = ([d.src for d in self.docs if d.kind in ("start", "guide")]
                      + ["docs/reference", "vscode/package.json"])
             self.dirty = bool(git(self.checkout, "status", "--porcelain", "--", *paths))
@@ -805,11 +805,11 @@ class Site:
             "win-vsix": f"qb64rust-win32-x64-{v}.vsix", "linux-vsix": f"qb64rust-linux-x64-{v}.vsix",
             "win-zip": f"qb64rust-win-x64-{v}.zip", "linux-tar": f"qb64rust-linux-x64-{v}.tar.gz",
         }
-        base = f"{GITHUB}/releases/download/vscode-v{v}/"
+        base = f"{GITHUB}/releases/download/v{v}/"
         downloads = fill(template("downloads.html"), version=esc(v),
                          **{k.replace("-", "_"): esc(base + f) for k, f in files.items()},
                          **{k.replace("-", "_") + "_name": esc(f) for k, f in files.items()},
-                         releases=f"{GITHUB}/releases/tag/vscode-v{esc(v)}")
+                         releases=f"{GITHUB}/releases/tag/v{esc(v)}")
         first = (f'<section class="choose" id="{esc(s1_id)}"><h2 id="downloads">{html.escape(s1_title, quote=False)}</h2>'
                  f"{downloads}{self.render(doc, kept)}</section>")
         panels = []

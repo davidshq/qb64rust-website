@@ -51,13 +51,13 @@ These steps are the maintainer's. Menu names are GitHub's, as of November 2026.
    **Pages**. Under "Build and deployment", under "Source", select **GitHub Actions**. Skip the workflow
    templates GitHub suggests: this repo has its own.
 4. Click **Actions**, then **Publish the site** in the left sidebar, then **Run workflow**. Keep the branch
-   `main`, give the QB64Rust tag, such as `vscode-v0.4.0`, and click **Run workflow**. From a command
-   prompt, `gh workflow run pages.yml -f qb64rust_ref=vscode-v0.4.0` does the same.
+   `main`, give the QB64Rust tag, such as `v0.4.0`, and click **Run workflow**. From a command
+   prompt, `gh workflow run pages.yml -f qb64rust_ref=v0.4.0` does the same.
 5. When the run ends, its "deploy" job shows the site's address. Open it and try a search.
 
 Steps 1 to 3 are done once; step 4 is what you repeat to publish again.
 
-Publish from a release tag, so that the site describes the version people download. The tag `vscode-v0.3.0`
+Publish from a release tag, so that the site describes the version people download. The tag `v0.3.0`
 is too old: it has no language reference and no quick start. So the first publication, on 2026-11-26, was
 built from QB64Rust's `main` at `48649a8`, as a one-time exception. Publish from the next release's tag.
 
