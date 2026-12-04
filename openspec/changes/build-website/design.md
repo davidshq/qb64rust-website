@@ -80,6 +80,7 @@ Each page is a folder with an `index.html`, so addresses have no `.html`:
 | `docs\reference\chapters\<name>.md` | `/docs/chapters/<name>/` |
 | `docs\reference\<other>.md` | `/docs/<other>/` |
 | `docs\reference\README.md` | not a page of its own: `/docs/` is made from it |
+| a picture a page shows, such as `docs\guide\tutorial\gem-hunt.png` (since 2026-12-03) | its path in the checkout, `/docs/guide/tutorial/gem-hunt.png` |
 
 Every link the build writes is relative to the page it is on (`../../start/`), so the site works under
 `/<repo>/` on GitHub Pages, under a domain, and from a local server, with no base setting.

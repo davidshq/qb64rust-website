@@ -315,6 +315,18 @@ class DocPages(Built):
         self.assertIn('<pre class="code basic">', page)
         self.assertNotIn("begin generated", page)
 
+    def test_a_picture_a_page_shows_is_copied_into_the_site(self):
+        c = Checkout()
+        try:
+            (c.path / "docs/guide/cookbook/dot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+            c.append("docs/guide/cookbook/say-hello.md", "\n![A dot](dot.png)\n")
+            c.build()
+            self.assertEqual((c.out / "docs/guide/cookbook/dot.png").read_bytes(), b"\x89PNG\r\n\x1a\n")
+            self.assertIn('<img src="../../../../docs/guide/cookbook/dot.png" alt="A dot"',
+                          c.page("docs/guide/cookbook/say-hello/"))
+        finally:
+            c.close()
+
     def test_the_sidebar_names_the_guide_and_the_compiler_glossary(self):
         side = self.page("docs/manual/").split('<aside class="side"', 1)[1].split("</aside>", 1)[0]
         self.assertIn('<a href="../../docs/guide/">The guide</a>', side)

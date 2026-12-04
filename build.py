@@ -34,6 +34,8 @@ GITHUB = "https://github.com/" + REPO
 
 # The file the build leaves in its output, so that it never deletes a folder it did not write.
 MARKER = ".qb64rust-site"
+# The files a page may show as a picture, copied into the site (site-build "A picture a page shows").
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg")
 
 
 class BuildError(Exception):
@@ -291,6 +293,7 @@ def lookup_word(table: list[list[str]], query: str) -> list[str]:
 class Site:
     def __init__(self, checkout: Path):
         self.checkout = checkout
+        self.images: set[str] = set()  # pictures the pages show, by their path in the checkout
         self.docs = find_documents(checkout)
         self.by_src = {d.src: d for d in self.docs}
         for src, earlier in EARLIER.items():
@@ -474,7 +477,15 @@ class Site:
                 if c.type == "link_open":
                     c.attrSet("href", self.resolve(doc, c.attrGet("href") or "", line))
                 elif c.type == "image":
-                    c.attrSet("src", self.resolve(doc, c.attrGet("src") or "", line))
+                    src = c.attrGet("src") or ""
+                    target = posixpath.normpath(posixpath.join(posixpath.dirname(doc.src), unquote(src)))
+                    if (not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", src) and target.lower().endswith(IMAGE_SUFFIXES)
+                            and not target.startswith("../") and (self.checkout / target).is_file()):
+                        # A picture the page shows is copied into the site at its path in the checkout.
+                        self.images.add(target)
+                        c.attrSet("src", link(doc.addr, target))
+                    else:
+                        c.attrSet("src", self.resolve(doc, src, line))
 
     def render(self, doc: Doc, tokens: list) -> str:
         return self.md.renderer.render(tokens, self.md.options, {"doc": doc})
@@ -862,6 +873,9 @@ class Site:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         shutil.copytree(HERE / "static", out / "static")
+        for src in sorted(self.images):
+            (out / src).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.checkout / src, out / src)
         (out / "words.json").write_text(json.dumps(self.search_table, ensure_ascii=False), encoding="utf-8")
         (out / ".nojekyll").write_text("", encoding="utf-8")
         check_site_links(out)

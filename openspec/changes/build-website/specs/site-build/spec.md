@@ -91,6 +91,15 @@ on GitHub, at the commit the site was built from.
 - **WHEN** `MANUAL.md` links to `../tools/coverage/README.md`
 - **THEN** the manual's page links to that file in `davidshq/QB64Rust` on GitHub at the built commit
 
+### Requirement: A picture a page shows is part of the site
+The build SHALL copy an image file of the checkout that a shown document displays (`![text](file.png)`, with the
+suffix `.png`, `.jpg`, `.jpeg`, `.gif` or `.svg`) into the output, at its path in the checkout, and the page SHALL
+show it by a relative link. A link to an image that is not displayed still goes to GitHub.
+
+#### Scenario: The picture of the tutorial's first chapter
+- **WHEN** `docs\guide\tutorial\01-first-program.md` shows `gem-hunt.png`
+- **THEN** the output holds `docs/guide/tutorial/gem-hunt.png`, and the chapter's page shows it from there
+
 ### Requirement: A broken link fails the build
 The build SHALL fail when a link in a shown document names a file that does not exist in the checkout, or an
 anchor that the target page does not have. The message SHALL name the document, its line and the link.
