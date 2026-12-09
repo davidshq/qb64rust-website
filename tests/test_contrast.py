@@ -32,7 +32,7 @@ PAIRS = [
     ("example output", "#e3e8ff", "#05081a"), ("window: code", "#f0f0f0", "qb-blue"),
     ("window: string", "#ffe680", "qb-blue"), ("window: comment", "#9fe2ff", "qb-blue"),
     ("window: terminal", "#d0d7f2", "#05081a"), ("window: prompt", "#8d98cc", "#05081a"),
-    ("window: tab names", "on-navy-muted", "#1a2459"),
+    ("window: tab names", "on-navy-muted", "#1a2459"), ("the line of a kept page", "#1b1300", "amber"),
 ]
 LIGHT_ONLY = [("sidebar, current page", "#ffffff", "navy"), ("step numbers", "#ffffff", "navy")]
 DARK_ONLY = [("sidebar, current page", "#1b1300", "amber"), ("step numbers", "#1b1300", "amber")]

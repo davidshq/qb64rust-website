@@ -125,6 +125,34 @@ changes in the shown documents SHALL say so in the footer.
 - **WHEN** the checkout has an uncommitted edit of `docs\MANUAL.md`
 - **THEN** each page's footer says the site was built from files that are not committed
 
+### Requirement: An earlier release's documentation is kept
+The build SHALL take a second checkout, of an earlier release, and write its whole site into a folder of the
+output named by that release's version. Each page of that folder SHALL say at its top that it is the
+documentation up to that version, with its programs in the language QB64pe takes, and SHALL link to the page at
+the same address of the current site, or to the current documentation's front page when there is none. The
+current documentation's front page SHALL link to the kept copy. Search SHALL NOT index a kept page, and a
+search started on a kept page SHALL find the current documentation. Without a second checkout the build SHALL
+write no such folder, line or link. The build SHALL fail when the second checkout's version is later than the
+current one, or is the same and the current checkout is that release.
+
+#### Scenario: A release that is not earlier
+- **WHEN** the build is given a checkout of the tag `v0.4.0` as the current site and `v0.5.0` as the earlier
+  release
+- **THEN** the build fails and names both versions
+
+#### Scenario: The documentation of release 0.5.0
+- **WHEN** the build is given a checkout of the tag `v0.5.0` as the earlier release
+- **THEN** the output has `0.5.0/docs/reference/print/`, whose top line says "Documentation for QB64Rust up to
+  version 0.5.0" and links to `docs/reference/print/` of the current site
+
+#### Scenario: A page that the current site no longer has
+- **WHEN** the earlier release has a recipe whose page the current site does not have
+- **THEN** the kept page's line links to the current documentation's front page
+
+#### Scenario: A search
+- **WHEN** a visitor searches for `PRINT`, on a current page or on a kept one
+- **THEN** every result is a page of the current documentation
+
 ### Requirement: Nothing private reaches the output
 The output SHALL hold no path of the machine that built it: no drive letter path of the checkout or of the
 output folder, no user name and no host name.

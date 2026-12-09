@@ -206,6 +206,9 @@ details.src p.said { color: var(--ink); }
 /* Documentation front page */
 .bigsearch { width: 100%; font: inherit; font-size: 18px; padding: 14px 18px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); margin: 6px 0 8px; }
 .hint { color: var(--muted); font-size: 15px; }
+/* The line at the top of each page of a kept copy of an earlier release's documentation */
+.kept { background: var(--amber); color: #1b1300; font-size: 15px; padding: 8px 0; }
+.kept a { color: #1b1300; font-weight: 600; }
 .words { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 22px; }
 .words a { font-family: var(--mono); font-size: 14px; padding: 3px 9px; border-radius: 6px; background: var(--code-bg); text-decoration: none; color: var(--ink); }
 .words a:hover { background: var(--navy); color: #fff; }

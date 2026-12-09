@@ -6,8 +6,8 @@
     <p class="summary">Type a word of the language, or what you want to do.</p>
     <label class="sr" for="bigsearch">Search the documentation</label>
     <input id="bigsearch" class="bigsearch" type="search" placeholder="LEFT$, load an image, error 53, …" hidden>
-    <p class="hint">Search covers the quick start, the manual, the {{n_chapters}} chapters and all {{entries}}
-      reference pages: {{pages}} pages in all. Press <kbd>/</kbd> on any page to search.</p>
+    {{search_hint}}
+    {{earlier}}
 
     <div class="cards two">
       <div class="card"><div class="tag">START HERE</div><h3>Quick start</h3><p>Install, write a first program, run it and debug it.</p><a class="more" href="{{start}}">Open →</a></div>

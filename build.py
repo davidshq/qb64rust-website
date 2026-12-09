@@ -2,6 +2,7 @@
 """Build QB64Rust's website from a QB64Rust checkout.
 
     python build.py <checkout> [--out _site] [--serve] [--port 8000] [--base sub] [--no-search]
+                    [--earlier <checkout of an earlier release>]
 
 The build reads the checkout's documents, writes static HTML into the output folder, checks every link
 and runs Pagefind for the search. It only reads the checkout. The specs are under openspec/; the
@@ -169,6 +170,11 @@ def link(from_addr: str, to_addr: str) -> str:
     return r or "./"
 
 
+def version_key(version: str) -> tuple[int, ...]:
+    """A version's numbers, for comparing: "0.5.0" gives (0, 5, 0). A suffix such as "-dev" is left out."""
+    return tuple(int(n) for n in re.findall(r"\d+", version.split("-")[0].split("+")[0]))
+
+
 def fill(template: str, **values: str) -> str:
     """Put values into a template's {{name}} slots. A slot with no value is an error."""
     def put(m: re.Match) -> str:
@@ -291,8 +297,13 @@ def lookup_word(table: list[list[str]], query: str) -> list[str]:
 # The site
 
 class Site:
-    def __init__(self, checkout: Path):
+    def __init__(self, checkout: Path, kept: bool = False):
         self.checkout = checkout
+        # A kept site is an earlier release's documentation, written into a folder of the current site that is
+        # named by its version (site-build "An earlier release's documentation is kept").
+        self.kept = kept
+        self.current_addrs: set[str] = set()  # for a kept site: the addresses of the current site's pages
+        self.earlier: Site | None = None  # for the current site: the kept site it links to
         self.images: set[str] = set()  # pictures the pages show, by their path in the checkout
         self.docs = find_documents(checkout)
         self.by_src = {d.src: d for d in self.docs}
@@ -316,6 +327,8 @@ class Site:
         self.version = json.loads(pkg.read_text(encoding="utf-8")).get("version") or ""
         if not self.version:
             raise BuildError("vscode/package.json: has no version")
+        if self.kept and not re.fullmatch(r"\d+(\.\d+)*", self.version):
+            raise BuildError(f"vscode/package.json: the version {self.version} cannot name the kept copy's folder")
         self.commit = None
         self.release = False
         self.dirty = False
@@ -681,8 +694,18 @@ class Site:
 
         def here(name: str) -> str:
             return ' class="here" aria-current="page"' if name == nav else ""
+        # top is the whole site's root: its style, its script and its search. A kept page is one folder below it.
+        top, banner = root, ""
+        if self.kept:
+            top = "../" * (addr.count("/") + 1)
+            # The search covers the current documentation only, so a kept page is not indexed.
+            body = body.replace(" data-pagefind-body", "")
+            now = addr if addr in self.current_addrs else "docs/"
+            banner = (f'<div class="kept" role="note"><div class="wrap">Documentation for QB64Rust up to version '
+                      f'{esc(self.version)}. Its programs are written in the language QB64pe takes. '
+                      f'<a href="{top}{now}">The current documentation</a></div></div>')
         return fill(template("base.html"),
-                    title=esc(title), description=esc(description), root=root, body=body,
+                    title=esc(title), description=esc(description), root=root, top=top, banner=banner, body=body,
                     here_start=here("start"), here_docs=here("docs"), here_ref=here("ref"),
                     version=esc(self.version), version_note=esc(self.version_note()),
                     releases=f"{GITHUB}/releases", issues=f"{GITHUB}/issues", github=GITHUB)
@@ -793,11 +816,24 @@ class Site:
         appendices = [f'<li><a href="{link("docs/", d.addr)}">{html.escape(d.title, quote=False)}</a></li>'
                       for d in self.appendix_docs]
         n_pages = sum(1 for d in self.docs if d.kind in ("entry", "chapter", "guide", "appendix", "start"))
-        body = fill(template("docs-home.html"),
+        n_entries = sum(1 for d in self.docs if d.kind == "entry")
+        earlier = ""
+        if self.kept:
+            # The kept pages are not indexed, so the count of this copy's pages would say what search does not do.
+            search_hint = ('<p class="hint">On this page and the pages below it, search finds the current '
+                           'documentation. Press <kbd>/</kbd> on any page to search.</p>')
+        else:
+            search_hint = (f'<p class="hint">Search covers the quick start, the manual, the {len(chapters)} chapters '
+                           f'and all {n_entries} reference pages: {n_pages} pages in all. Press <kbd>/</kbd> on '
+                           f'any page to search.</p>')
+        if self.earlier:
+            v = esc(self.earlier.version)
+            earlier = (f'<p class="hint">The documentation as it was up to version {v}, with every program in the '
+                       f'language QB64pe takes, is kept: <a href="{link("docs/", f"{v}/docs/")}">documentation for '
+                       f'version {v}</a>.</p>')
+        body = fill(template("docs-home.html"), search_hint=search_hint, earlier=earlier,
                     sidebar=self.sidebar(index), intro=intro, chapters_text=html.escape(chapters_text, quote=False),
                     chapters="".join(chapters), areas="".join(areas), appendices="".join(appendices),
-                    pages=str(n_pages), entries=str(sum(1 for d in self.docs if d.kind == "entry")),
-                    n_chapters=str(len(chapters)),
                     start=link("docs/", "start/"), manual=link("docs/", "docs/manual/"),
                     from_qb64pe=link("docs/", "docs/coming-from-qb64pe/"),
                     from_qb45=link("docs/", "docs/coming-from-qb45/"))
@@ -862,20 +898,49 @@ class Site:
 
     # --- writing it all
 
-    def build(self, out: Path, search: bool = True) -> dict:
+    def all_pages(self) -> dict[str, str]:
+        """Every page of the site, by its address."""
         pages: dict[str, str] = {"": self.home_page(), "docs/": self.docs_home(), "start/": self.start_page()}
         for d in self.docs:
             if d.kind in ("guide", "appendix", "entry", "chapter"):
                 pages[d.addr] = self.doc_page(d)
-        prepare_output(out)
+        return pages
+
+    def write_pages(self, pages: dict[str, str], folder: Path) -> None:
+        """The pages, and the pictures they show, under folder."""
         for addr, text in pages.items():
-            path = out / addr / "index.html"
+            path = folder / addr / "index.html"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
-        shutil.copytree(HERE / "static", out / "static")
         for src in sorted(self.images):
-            (out / src).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(self.checkout / src, out / src)
+            (folder / src).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.checkout / src, folder / src)
+
+    def build(self, out: Path, search: bool = True, earlier: Site | None = None) -> dict:
+        """Write the site into out. earlier is a kept site, written into the folder its version names."""
+        if earlier and not earlier.kept:
+            raise BuildError("the earlier documentation must be read as a kept site")
+        if earlier:
+            # A later release, or the same release published again, would keep a copy that is not earlier. The same
+            # version is allowed when the current checkout is not that release: the changes made after it.
+            # Checked before any page is made, so that a wrong release fails at once.
+            older, newer = version_key(earlier.version), version_key(self.version)
+            if older > newer or (older == newer and self.release):
+                raise BuildError(f"the earlier documentation is version {earlier.version}, which is not earlier "
+                                 f"than the current version {self.version}")
+        self.earlier = earlier
+        pages = self.all_pages()
+        kept_pages: dict[str, str] = {}
+        if earlier:
+            if f"{earlier.version}/" in pages or any(a.startswith(f"{earlier.version}/") for a in pages):
+                raise BuildError(f"the kept copy's folder {earlier.version}/ is already a page of the site")
+            earlier.current_addrs = set(pages)
+            kept_pages = earlier.all_pages()
+        prepare_output(out)
+        self.write_pages(pages, out)
+        if earlier:
+            earlier.write_pages(kept_pages, out / earlier.version)
+        shutil.copytree(HERE / "static", out / "static")
         (out / "words.json").write_text(json.dumps(self.search_table, ensure_ascii=False), encoding="utf-8")
         (out / ".nojekyll").write_text("", encoding="utf-8")
         check_site_links(out)
@@ -883,8 +948,9 @@ class Site:
         n_docs = sum(1 for d in self.docs if d.kind in ("guide", "appendix", "entry", "chapter", "start"))
         if search:
             indexed = run_pagefind(out, n_docs)
-        check_private(out, [self.checkout, out])
-        return {"pages": len(pages), "documentation_pages": n_docs, "indexed": indexed}
+        check_private(out, [self.checkout, out] + ([earlier.checkout] if earlier else []))
+        return {"pages": len(pages), "documentation_pages": n_docs, "indexed": indexed,
+                "kept_pages": len(kept_pages)}
 
 
 # The word chips of the home page: (what the chip says, the inventory's word whose page it opens).
@@ -1021,16 +1087,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=8000, help="the preview's port (default: 8000)")
     ap.add_argument("--base", default="", help="serve the site under this sub-folder, such as 'sub'")
     ap.add_argument("--no-search", action="store_true", help="leave out the search index")
+    ap.add_argument("--earlier", help="a second QB64Rust checkout, at an earlier release, whose documentation "
+                                      "is kept on the site in a folder named by its version")
     args = ap.parse_args(argv)
     try:
         site = Site(Path(args.checkout))
-        result = site.build(Path(args.out), search=not args.no_search)
+        earlier = Site(Path(args.earlier), kept=True) if args.earlier else None
+        result = site.build(Path(args.out), search=not args.no_search, earlier=earlier)
     except BuildError as e:
         print(f"build.py: error: {e}", file=sys.stderr)
         return 1
     print(f"Built {result['pages']} pages ({result['documentation_pages']} documentation pages"
           + (f", {result['indexed']} indexed for search" if result["indexed"] is not None else "")
           + f"). {site.version_note()}")
+    if earlier:
+        print(f"Kept {result['kept_pages']} pages of version {earlier.version} in {earlier.version}/.")
     if args.serve:
         serve(Path(args.out), args.port, args.base)
     return 0

@@ -188,6 +188,40 @@ tests and the build, and hands `_site\` to GitHub's Pages actions (`actions/uplo
 
 `build.py --serve` runs Python's `http.server` on `127.0.0.1` for the local preview.
 
+### D12. A kept copy of an earlier release's documentation
+
+Added on 2026-12-08. QB64Rust's documentation programs are written for its `next` edition from the changes
+after release 0.5.0 on, and no longer recorded with QB64pe first. The user asked for a copy of the
+documentation as it was, marked as such, and chose a second build from the tag over a copy of the pages in
+QB64Rust's repo (`..\QB64Rust\docs\DECISIONS.md`, 2026-12-08).
+
+- `build.py <checkout> --earlier <second checkout>` reads the second checkout as a `Site` with `kept=True` and
+  writes all its pages under `<version>/` of the output, by `Site.write_pages`. The version comes from the
+  second checkout's `vscode\package.json`, so the folder of the tag `v0.5.0` is `0.5.0/`.
+- A kept page is the page the build made for that release, with three changes, all in `Site.page`:
+  - a line at its top (`class="kept"`), which links to the same address of the current site when that page
+    exists, else to `docs/`;
+  - no `data-pagefind-body`, so Pagefind does not index it, and the count of indexed pages still equals the
+    current site's documentation pages;
+  - its style sheet, its script and its search come from the top of the site (the slot `{{top}}` of
+    `base.html`). So a search on a kept page finds current pages, and `static\` is written once.
+- Links inside a kept page stay in the kept copy, since every link of a page is relative (D3).
+- The current documentation's front page links to the kept copy (`Site.docs_home`). The kept copy's front
+  page says that search finds the current documentation, in place of the count of pages search covers.
+- `Site.build` fails when the kept version is later than the current one, or the same and the current checkout
+  is that release's tag. The same version is allowed otherwise: a build of the changes made after a release,
+  before its version is raised.
+- The publish workflow has a second input, `earlier_ref`, with the default `v0.5.0`. Leaving it empty builds no
+  kept copy.
+
+*Alternative, not taken:* a copy of the pages in QB64Rust's repo. About 500 pages there would need a check of
+their own or be left to rot.
+
+*Alternative, not taken:* a second site at another address. One site keeps one search and one place to publish.
+
+One copy is kept, not one per release. A second kept release would need a list of checkouts and a page that
+lists them; it is not built.
+
 ## Risks / Trade-offs
 
 - **We own the layout** → the mobile menu, focus marks and contrast are requirements in `site-pages` with their

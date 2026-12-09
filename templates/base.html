@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
-<link rel="stylesheet" href="{{root}}static/site.css">
-<script src="{{root}}static/site.js" defer></script>
+<link rel="stylesheet" href="{{top}}static/site.css">
+<script src="{{top}}static/site.js" defer></script>
 <noscript><style>.top nav { display: flex !important; } .menu, .search { display: none !important; }</style></noscript>
 </head>
-<body data-root="{{root}}">
+<body data-root="{{top}}">
 <a class="skip" href="#content">Skip to content</a>
 
 <header class="top">
@@ -25,6 +25,7 @@
     <button class="search" type="button" data-search-open hidden><span>Search the docs</span><kbd>/</kbd></button>
   </div>
 </header>
+{{banner}}
 
 {{body}}
 

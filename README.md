@@ -27,7 +27,14 @@ On Linux, use `.venv/bin/python` in place of `.venv\Scripts\python`, here and be
 |---|---|
 | Build the site into `_site` | `.venv\Scripts\python build.py ..\QB64Rust` |
 | Build it and view it at `http://127.0.0.1:8000/` | `.venv\Scripts\python build.py ..\QB64Rust --serve` |
+| Build it with an earlier release's documentation kept | `.venv\Scripts\python build.py ..\QB64Rust --earlier <checkout of that release>` |
 | Run the tests | `.venv\Scripts\python -m unittest discover tests` |
+
+`--earlier` takes a second QB64Rust checkout, such as a worktree of the tag `v0.5.0`. Its documentation is
+written under its version, `0.5.0/`, and each of its pages says at its top that it is the documentation up to
+that version and links to the current page. Search covers the current documentation only. QB64Rust's
+documentation programs were recorded with QB64pe up to release 0.5.0, and are written for its `next` edition
+after it; the kept copy is the documentation as it was.
 
 The build fails on a link that leads nowhere, and names the document, its line and the link. Fix the link in
 QB64Rust, not here.
@@ -51,8 +58,10 @@ These steps are the maintainer's. Menu names are GitHub's, as of November 2026.
    **Pages**. Under "Build and deployment", under "Source", select **GitHub Actions**. Skip the workflow
    templates GitHub suggests: this repo has its own.
 4. Click **Actions**, then **Publish the site** in the left sidebar, then **Run workflow**. Keep the branch
-   `main`, give the QB64Rust tag, such as `v0.4.0`, and click **Run workflow**. From a command
-   prompt, `gh workflow run pages.yml -f qb64rust_ref=v0.4.0` does the same.
+   `main`, give the QB64Rust tag, such as `v0.6.0`, and click **Run workflow**. From a command
+   prompt, `gh workflow run pages.yml -f qb64rust_ref=v0.6.0` does the same. The second field, the earlier
+   release whose documentation is kept, is `v0.5.0` unless you change it; empty keeps none. The build fails
+   when it is not earlier than the first tag.
 5. When the run ends, its "deploy" job shows the site's address. Open it and try a search.
 
 Steps 1 to 3 are done once; step 4 is what you repeat to publish again.

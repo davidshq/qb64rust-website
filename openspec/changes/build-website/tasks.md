@@ -107,6 +107,14 @@ Standing rules: `..\QB64Rust\CLAUDE.md`. The QB64Rust checkout is read, never ed
       `..\QB64Rust\docs\DECISIONS.md` only if the build departed from the decision of 2026-11-26. Verify:
       `git status` shows no file under `mockups\`, and the built home page matches the mockup's layout.
 
+## 8. A kept copy of an earlier release's documentation (added 2026-12-08)
+
+- [x] 8.1 `build.py --earlier <checkout>` (design D12): the kept site under its version, the line on each of
+      its pages, no search index of them, the link from the current front page, and the workflow's input
+      `earlier_ref`. Verify: the class `KeptCopy` of `tests\test_build.py` passes; a build of `..\QB64Rust` with
+      a checkout of `v0.5.0` as the earlier release passes its link check and indexes only the current pages.
+      Done: 515 current pages, 513 indexed, and 508 kept pages under `0.5.0/`.
+
 ## Workflow follow-up
 
 - The user creates the GitHub repo, pushes, and enables Pages.

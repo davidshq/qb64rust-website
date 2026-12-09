@@ -295,6 +295,112 @@ class Output(unittest.TestCase):
                 build.check_site_links(out)
 
 
+class KeptCopy(unittest.TestCase):
+    """site-build "An earlier release's documentation is kept": a second checkout, written under its version."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.c = Checkout()
+        cls.old = Checkout()
+        cls.old.write("vscode/package.json", '{"name": "fixture", "version": "9.8.0"}')
+        cls.old.write("docs/guide/cookbook/old-one.md", "# An old recipe\n\nIt is gone from the current guide.\n")
+        cls.site = build.Site(cls.c.path)
+        cls.result = cls.site.build(cls.c.out, search=False, earlier=build.Site(cls.old.path, kept=True))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.c.close()
+        cls.old.close()
+
+    def page(self, addr):
+        return self.c.page(addr)
+
+    def test_the_kept_pages_are_under_the_version(self):
+        for addr in ("", "start/", "docs/", "docs/manual/", "docs/reference/left-str/", "docs/guide/cookbook/say-hello/"):
+            self.assertTrue((self.c.out / "9.8.0" / addr / "index.html").is_file(), addr)
+        self.assertEqual(self.result["kept_pages"], self.result["pages"] + 1)
+
+    def test_a_kept_page_says_so_and_links_the_current_page(self):
+        text = self.page("9.8.0/docs/reference/left-str/")
+        self.assertIn("Documentation for QB64Rust up to version 9.8.0.", text)
+        self.assertIn('<a href="../../../../docs/reference/left-str/">The current documentation</a>', text)
+        self.assertIn("Documentation for version 9.8.0.", text)
+
+    def test_a_kept_page_with_no_current_page_links_the_front_page(self):
+        text = self.page("9.8.0/docs/guide/cookbook/old-one/")
+        self.assertIn('<a href="../../../../../docs/">The current documentation</a>', text)
+
+    def test_a_kept_page_is_not_indexed_and_searches_the_current_site(self):
+        text = self.page("9.8.0/docs/reference/left-str/")
+        self.assertNotIn("data-pagefind-body", text)
+        self.assertIn('<body data-root="../../../../">', text)
+        self.assertIn('href="../../../../static/site.css"', text)
+        self.assertFalse((self.c.out / "9.8.0" / "static").exists())
+        self.assertIn("data-pagefind-body", self.page("docs/reference/left-str/"))
+
+    def test_a_kept_pages_links_stay_in_the_kept_copy(self):
+        text = self.page("9.8.0/docs/reference/left-str/")
+        self.assertIn('<a href="../../../start/">Get started</a>', text)
+        build.check_site_links(self.c.out)
+
+    def test_the_current_front_page_links_the_kept_copy(self):
+        self.assertIn('<a href="../9.8.0/docs/">documentation for version 9.8.0</a>', self.page("docs/"))
+        self.assertNotIn("is kept", self.page("9.8.0/docs/"))
+
+    def test_a_current_page_has_no_line(self):
+        self.assertNotIn('class="kept"', self.page("docs/reference/left-str/"))
+
+    def test_without_an_earlier_checkout_nothing_is_kept(self):
+        c = Checkout()
+        try:
+            c.build()
+            self.assertNotIn("is kept", c.page("docs/"))
+            self.assertNotIn('class="kept"', c.page("docs/manual/"))
+        finally:
+            c.close()
+
+    def test_the_kept_front_page_counts_no_pages_for_search(self):
+        text = self.page("9.8.0/docs/")
+        self.assertIn("search finds the current documentation", text)
+        self.assertNotIn("pages in all", text)
+        self.assertIn("pages in all", self.page("docs/"))
+
+    def kept_build(self, version, release=False):
+        """Build the fixture, version 9.8.7, with an earlier checkout of version."""
+        c, old = Checkout(), Checkout()
+        try:
+            old.write("vscode/package.json", f'{{"name": "fixture", "version": "{version}"}}')
+            if release:
+                c.git("init", "-q")
+                c.git("add", "-A")
+                c.git("commit", "-q", "-m", "fixture")
+                c.git("tag", "v9.8.7")
+            build.Site(c.path).build(c.out, search=False, earlier=build.Site(old.path, kept=True))
+        finally:
+            c.close()
+            old.close()
+
+    def test_a_later_release_fails(self):
+        with self.assertRaisesRegex(build.BuildError, "version 9.10.0, which is not earlier than the current version 9.8.7"):
+            self.kept_build("9.10.0")
+
+    def test_the_same_release_fails(self):
+        with self.assertRaisesRegex(build.BuildError, "which is not earlier"):
+            self.kept_build("9.8.7", release=True)
+
+    def test_the_same_version_with_changes_after_it_is_kept(self):
+        self.kept_build("9.8.7")
+
+    def test_a_version_that_is_no_number_fails(self):
+        c = Checkout()
+        try:
+            c.write("vscode/package.json", '{"name": "fixture", "version": "../x"}')
+            with self.assertRaisesRegex(build.BuildError, "cannot name the kept copy's folder"):
+                build.Site(c.path, kept=True)
+        finally:
+            c.close()
+
+
 # ---------------------------------------------------------------------------------------------------------
 # site-pages
 
