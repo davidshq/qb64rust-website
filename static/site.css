@@ -81,7 +81,10 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; backgro
 .hero h1 { font-size: 46px; line-height: 1.12; margin: 0 0 18px; letter-spacing: -0.5px; }
 .hero h1 em { font-style: normal; color: var(--amber); }
 .hero p.lead { font-size: 19.5px; color: #dde2f7; margin: 0 0 28px; max-width: 34em; }
-.hero .buttons { display: flex; gap: 14px; flex-wrap: wrap; }
+.hero .buttons { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.hero .start { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hero .start .whatsnew { font-size: 14.5px; color: var(--on-navy-muted); margin-left: 4px; }
+.hero .start .whatsnew:hover { color: var(--on-navy); }
 .hero .note { margin-top: 16px; font-size: 14.5px; color: var(--on-navy-muted); }
 .hero .note a { color: var(--on-navy); }
 

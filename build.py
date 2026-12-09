@@ -56,7 +56,13 @@ GUIDES = [
     # Not docs/glossary/: that is the reference's glossary of BASIC terms, docs/reference/glossary.md.
     ("docs/GLOSSARY.md", "docs/compiler-glossary/", "guide", "Compiler glossary"),
     ("docs/PORTING-PDS.md", "docs/porting-pds/", "guide", "Porting from BASIC PDS 7.1"),
+    ("CHANGELOG.md", "docs/changelog/", "guide", "What's new: the compiler"),
+    ("vscode/CHANGELOG.md", "docs/changelog-vscode/", "guide", "What's new: the VS Code extension"),
 ]
+# A shown document linked by its address on GitHub, as vscode/CHANGELOG.md links CHANGELOG.md: the file also
+# ships in the extension's package, where a relative link leads nowhere. The site links its page instead. A link
+# pinned to a tag or commit stays on GitHub: it names that version of the file, not the one the site shows.
+GITHUB_FILE = re.compile(r"https://github\.com/" + re.escape(REPO) + r"/blob/main/([^#]+)(?:#(.*))?$")
 LABELS = {src: label for src, _, _, label in GUIDES}
 GUIDE_INDEX = "docs/guide/README.md"
 
@@ -450,6 +456,13 @@ class Site:
 
     def resolve(self, doc: Doc, href: str, line: int) -> str:
         """The link a page writes for href in doc. Fails on a missing file or anchor."""
+        m = GITHUB_FILE.match(href)
+        if m and unquote(m.group(1)) in self.by_src:
+            tdoc = self.by_src[unquote(m.group(1))]
+            frag = unquote(m.group(2) or "")
+            if frag and frag not in tdoc.anchors:
+                raise BuildError(f"{doc.src}:{line}: link '{href}' names an anchor that {tdoc.src} does not have")
+            return link(doc.addr, tdoc.addr) + ("#" + frag if frag else "")
         if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", href) or href.startswith("//"):
             return href
         path, _, frag = href.partition("#")
@@ -607,7 +620,7 @@ class Site:
         out += [a(d, d.title) for d in others]
         out.append("<h4>The project</h4>")
         for src in ("docs/divergences/DIVERGENCES-QB64PE.md", "docs/divergences/DIVERGENCES-QB45.md",
-                    "docs/GLOSSARY.md"):
+                    "docs/GLOSSARY.md", "CHANGELOG.md", "vscode/CHANGELOG.md"):
             out.append(a(self.by_src[src], LABELS[src]))
         return "".join(out)
 
@@ -790,6 +803,7 @@ class Site:
             chips.append(f'<a href="docs/reference/{page}/">{html.escape(label, quote=False)}</a>')
         n_entries = sum(1 for d in self.docs if d.kind == "entry")
         body = fill(template("home.html"), version=esc(self.version), entries=str(n_entries),
+                    changelog=link("", self.by_src["CHANGELOG.md"].addr),
                     chapters=str(sum(1 for d in self.docs if d.kind == "chapter")), chips="".join(chips))
         return self.page("", "QB64Rust: write, run and debug QB64 programs",
                          "QB64Rust is a new compiler, editor support and debugger for QB64 programs.", body)

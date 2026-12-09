@@ -1,6 +1,6 @@
 # Tasks
 
-Standing rules: `..\QB64Rust\CLAUDE.md`. The QB64Rust checkout is read, never edited, by this change.
+Standing rules: `..\QB64Rust\AGENTS.md`. The QB64Rust checkout is read, never edited, by this change.
 
 ## 1. The repo
 

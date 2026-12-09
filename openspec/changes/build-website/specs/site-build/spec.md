@@ -27,7 +27,8 @@ SHALL need no network access and no program other than Python and the packages n
 ### Requirement: The documents the site shows
 The build SHALL make a page from each of these files of the checkout: `docs\QUICKSTART.md`, `docs\MANUAL.md`,
 `vscode\README.md`, `docs\divergences\DIVERGENCES-QB64PE.md`, `docs\divergences\DIVERGENCES-QB45.md`,
-`docs\GLOSSARY.md`, `docs\PORTING-PDS.md`, and every `.md` file under `docs\reference\` and under `docs\guide\`.
+`docs\GLOSSARY.md`, `docs\PORTING-PDS.md`, `CHANGELOG.md`, `vscode\CHANGELOG.md`, and every `.md` file under
+`docs\reference\` and under `docs\guide\`.
 It SHALL make a page from no other document. When a divergence register is not in `docs\divergences\`, the build
 SHALL take it from `docs\`, where QB64Rust kept it until 2026-11-30. A checkout with no `docs\guide\`, from
 before 2026-12-03, SHALL build without the guide. `docs\GLOSSARY.md` SHALL be the page `docs/compiler-glossary/`,
@@ -78,6 +79,12 @@ from any folder.
 #### Scenario: A link with an anchor
 - **WHEN** `QUICKSTART.md` links to `MANUAL.md#on-linux`
 - **THEN** the link leads to the manual's page, at the heading "On Linux"
+
+#### Scenario: A link to a shown document by its address on GitHub
+- **WHEN** `vscode\CHANGELOG.md` links to `https://github.com/davidshq/QB64Rust/blob/main/CHANGELOG.md`, since the
+  file also ships in the extension's package, where a relative link leads nowhere
+- **THEN** the link leads to the page of `CHANGELOG.md`, and the build fails if the link names a heading that
+  page does not have
 
 #### Scenario: The site under a sub-path
 - **WHEN** the output folder is served as `https://example.org/some/path/`

@@ -1,6 +1,6 @@
 # Project rules for Claude
 
-**QB64Rust's rules hold here.** They are in `..\QB64Rust\CLAUDE.md`. Above all: never stage, unstage or stash;
+**QB64Rust's rules hold here.** They are in `..\QB64Rust\AGENTS.md`. Above all: never stage, unstage or stash;
 nothing private in the repo (no local paths, machine names or tokens, in files or in built output); no Claude
 attribution line in commit messages; text with backslashes goes through the Edit and Write tools.
 

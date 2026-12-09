@@ -99,6 +99,11 @@ class Addresses(unittest.TestCase):
         self.assertEqual(docs["docs/reference/glossary.md"], "docs/glossary/")
         self.assertEqual(docs["docs/GLOSSARY.md"], "docs/compiler-glossary/")
 
+    def test_the_two_changelogs_have_their_addresses(self):
+        docs = {d.src: d.addr for d in build.find_documents(FIXTURE)}
+        self.assertEqual(docs["CHANGELOG.md"], "docs/changelog/")
+        self.assertEqual(docs["vscode/CHANGELOG.md"], "docs/changelog-vscode/")
+
     def test_a_checkout_with_no_guide_builds(self):
         # The guide is in QB64Rust since 2026-12-03; release 0.4.0 has none.
         c = Checkout()
@@ -184,6 +189,38 @@ class Links(Built):
         manual = self.page("docs/manual/")
         self.assertIn(f'href="{build.GITHUB}/blob/main/tools/thing/README.md"', manual)
         self.assertIn(f'href="{build.GITHUB}/tree/main/tools/thing"', manual)
+
+    def test_the_changelogs_link_each_other_on_the_site(self):
+        self.assertIn('href="../../docs/changelog-vscode/"', self.page("docs/changelog/"))
+        vscode = self.page("docs/changelog-vscode/")
+        # vscode/CHANGELOG.md links the compiler's by its GitHub address, since the file ships in the extension.
+        self.assertIn('href="../../docs/changelog/"', vscode)
+        self.assertIn('href="../../docs/changelog/#987"', vscode)
+        self.assertNotIn(f"{build.GITHUB}/blob/main/CHANGELOG.md", vscode)
+
+    def test_a_github_link_pinned_to_a_tag_stays_on_github(self):
+        c = Checkout()
+        try:
+            pinned = f"{build.GITHUB}/blob/v0.4.0/CHANGELOG.md#no-such-heading"
+            c.append("vscode/CHANGELOG.md", f"\nSee [x]({pinned}).\n")
+            c.build()
+            self.assertIn(f'href="{pinned}"', c.page("docs/changelog-vscode/"))
+        finally:
+            c.close()
+
+    def test_the_sidebar_lists_both_changelogs(self):
+        manual = self.page("docs/manual/")
+        self.assertIn('<a href="../../docs/changelog/">What\'s new: the compiler</a>', manual)
+        self.assertIn('<a href="../../docs/changelog-vscode/">What\'s new: the VS Code extension</a>', manual)
+
+    def test_a_github_link_to_a_missing_heading_of_a_shown_document_fails(self):
+        c = Checkout()
+        try:
+            c.append("vscode/CHANGELOG.md", f"\nSee [x]({build.GITHUB}/blob/main/CHANGELOG.md#no-such-heading).\n")
+            with self.assertRaisesRegex(build.BuildError, "#no-such-heading"):
+                c.build()
+        finally:
+            c.close()
 
     def test_outside_and_same_page_links_stay(self):
         manual = self.page("docs/manual/")
@@ -410,6 +447,9 @@ class Home(Built):
         self.assertIn("Version 9.8.7 for Windows and Linux", home)
         entries = len(list((FIXTURE / "docs/reference/entries").glob("*.md")))
         self.assertIn(f"{entries} reference pages", home)
+
+    def test_whats_new_leads_to_the_compilers_changelog(self):
+        self.assertIn('<a class="whatsnew" href="docs/changelog/">What\'s new in 9.8.7</a>', self.page(""))
 
 
 class DocPages(Built):

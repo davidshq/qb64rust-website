@@ -23,7 +23,8 @@ the issue tracker.
 
 ### Requirement: The home page leads to the install steps
 The home page SHALL say in one sentence what QB64Rust is, and SHALL show a "Get started" button that names the
-current version and the systems it runs on. It SHALL show a short BASIC program, the features of the editor,
+current version and the systems it runs on, with a link "What's new in" the version under it that leads to the
+page of `CHANGELOG.md`. It SHALL show a short BASIC program, the features of the editor,
 the debugger and the tests, a section for people who have QB64pe programs, and links to reference pages.
 
 #### Scenario: The first screen
