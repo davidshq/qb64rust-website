@@ -132,25 +132,35 @@ changes in the shown documents SHALL say so in the footer.
 - **WHEN** the checkout has an uncommitted edit of `docs\MANUAL.md`
 - **THEN** each page's footer says the site was built from files that are not committed
 
-### Requirement: An earlier release's documentation is kept
-The build SHALL take a second checkout, of an earlier release, and write its whole site into a folder of the
-output named by that release's version. Each page of that folder SHALL say at its top that it is the
-documentation up to that version, with its programs in the language QB64pe takes, and SHALL link to the page at
-the same address of the current site, or to the current documentation's front page when there is none. The
-current documentation's front page SHALL link to the kept copy. Search SHALL NOT index a kept page, and a
-search started on a kept page SHALL find the current documentation. Without a second checkout the build SHALL
-write no such folder, line or link. The build SHALL fail when the second checkout's version is later than the
-current one, or is the same and the current checkout is that release.
+### Requirement: Each earlier version's documentation is kept
+When asked for all versions, the build SHALL find the earlier releases from 0.5.0 on by the checkout's release
+tags, and write the whole site of each into a folder of the output named by its version. Of the fix releases of
+one version it SHALL keep only the last. It SHALL leave the checkout as it was. Each page of a kept version
+SHALL name that version in a bar that stays in view while the page scrolls, SHALL link to the page at the same address of the current site, or to the
+current documentation's front page when there is none, and SHALL link to the list of versions. The pages of
+0.5.0 SHALL also say that their programs are in the language QB64pe takes. A page of the current site SHALL
+list every version, the latest first, and the current documentation's front page SHALL link to it. Search SHALL
+NOT index a kept page, a search started on a kept page SHALL find the current documentation, and a kept page
+SHALL ask web search engines not to index it. When not asked for all versions, the build SHALL write no such
+folder, line, list or link. The build SHALL fail when the checkout has no tag of an earlier release. When the
+current site has changes made after a release that is kept too, the list SHALL say so beside its version.
 
-#### Scenario: A release that is not earlier
-- **WHEN** the build is given a checkout of the tag `v0.4.0` as the current site and `v0.5.0` as the earlier
-  release
-- **THEN** the build fails and names both versions
+#### Scenario: The versions kept beside release 0.11.0
+- **WHEN** the build is given a checkout of the tag `v0.11.0` and asked for all versions
+- **THEN** the output has the folders `0.5.0` to `0.10.0`, and `docs/versions/` lists them below 0.11.0
+
+#### Scenario: A fix release
+- **WHEN** the tags `v0.6.0` and `v0.6.1` exist and a later release is built
+- **THEN** the output has `0.6.1/` and no `0.6.0/`
 
 #### Scenario: The documentation of release 0.5.0
-- **WHEN** the build is given a checkout of the tag `v0.5.0` as the earlier release
-- **THEN** the output has `0.5.0/docs/reference/print/`, whose top line says "Documentation for QB64Rust up to
-  version 0.5.0" and links to `docs/reference/print/` of the current site
+- **WHEN** the build keeps the release 0.5.0
+- **THEN** the output has `0.5.0/docs/reference/print/`, whose top line says "Documentation for QB64Rust 0.5.0,
+  an earlier version" and links to `docs/reference/print/` of the current site
+
+#### Scenario: A link to a section of a kept page
+- **WHEN** a visitor opens a kept page at a heading far down the page
+- **THEN** the bar that names the version is visible, and it does not cover the heading
 
 #### Scenario: A page that the current site no longer has
 - **WHEN** the earlier release has a recipe whose page the current site does not have

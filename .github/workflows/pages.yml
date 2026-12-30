@@ -10,11 +10,11 @@ on:
         description: "The QB64Rust tag or commit whose documents the site shows, such as v0.6.0"
         required: true
         type: string
-      earlier_ref:
-        description: "The earlier QB64Rust release whose documentation is kept under its version; empty for none"
+      earlier_versions:
+        description: "Include the documentation of each earlier version. Untick it only when one of them fails to build"
         required: false
-        default: "v0.5.0"
-        type: string
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -37,16 +37,8 @@ jobs:
           repository: davidshq/QB64Rust
           ref: ${{ inputs.qb64rust_ref }}
           path: QB64Rust
-          fetch-tags: true
-          persist-credentials: false
-
-      - name: Check out the earlier release whose documentation is kept
-        if: inputs.earlier_ref != ''
-        uses: actions/checkout@v7
-        with:
-          repository: davidshq/QB64Rust
-          ref: ${{ inputs.earlier_ref }}
-          path: QB64Rust-earlier
+          # Every tag with its files: the build keeps the documentation of each earlier release.
+          fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
@@ -63,14 +55,7 @@ jobs:
         run: python -m unittest discover tests
 
       - name: Build
-        env:
-          EARLIER_REF: ${{ inputs.earlier_ref }}
-        run: |
-          if [ -n "$EARLIER_REF" ]; then
-            python build.py QB64Rust --out _site --earlier QB64Rust-earlier
-          else
-            python build.py QB64Rust --out _site
-          fi
+        run: python build.py QB64Rust --out _site ${{ inputs.earlier_versions && '--all-versions' || '' }}
 
       - uses: actions/configure-pages@v6
 

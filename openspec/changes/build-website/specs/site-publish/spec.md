@@ -9,8 +9,8 @@ published documents come from, and what stops a bad site from going out.
 
 ### Requirement: Publishing is started by a person and names what it builds
 The publish workflow SHALL run only when a person starts it, and SHALL take the tag or commit of QB64Rust to
-build from as its input. It SHALL NOT run on a push. It SHALL take a second input, the earlier release whose
-documentation is kept, which is `v0.5.0` unless the person gives another tag or leaves it empty for none.
+build from as its input. It SHALL NOT run on a push. It SHALL publish the documentation of each earlier version
+with it, found by QB64Rust's release tags, unless the person turns that off.
 
 #### Scenario: A push to this repo
 - **WHEN** a commit is pushed to this repo's `main`
@@ -20,9 +20,14 @@ documentation is kept, which is `v0.5.0` unless the person gives another tag or 
 - **WHEN** a person starts the workflow with the tag of a QB64Rust release
 - **THEN** the site on GitHub Pages is built from that tag's documents and names that release's version
 
-#### Scenario: The kept copy in a publication
-- **WHEN** a person starts the workflow with a release's tag and changes nothing else
-- **THEN** the published site also holds the documentation of `v0.5.0` under `0.5.0/`
+#### Scenario: The earlier versions in a publication
+- **WHEN** a person starts the workflow with the tag `v0.11.0`
+- **THEN** the published site also holds the documentation of 0.5.0 to 0.10.0, each under its version
+
+#### Scenario: An earlier version that fails to build
+- **WHEN** the documentation of 0.5.0 fails to build, and a person starts the workflow with the earlier versions
+  turned off
+- **THEN** the current documentation is published without any earlier version
 
 ### Requirement: Only a site that passes its checks is published
 The workflow SHALL run the build, the search step and the site's tests, and SHALL publish only when all three

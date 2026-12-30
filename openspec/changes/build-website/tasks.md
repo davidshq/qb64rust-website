@@ -107,13 +107,13 @@ Standing rules: `..\QB64Rust\AGENTS.md`. The QB64Rust checkout is read, never ed
       `..\QB64Rust\docs\DECISIONS.md` only if the build departed from the decision of 2026-11-26. Verify:
       `git status` shows no file under `mockups\`, and the built home page matches the mockup's layout.
 
-## 8. A kept copy of an earlier release's documentation (added 2026-12-08)
+## 8. The documentation of each earlier version (added 2026-12-08, every version since 2026-12-30)
 
-- [x] 8.1 `build.py --earlier <checkout>` (design D12): the kept site under its version, the line on each of
-      its pages, no search index of them, the link from the current front page, and the workflow's input
-      `earlier_ref`. Verify: the class `KeptCopy` of `tests\test_build.py` passes; a build of `..\QB64Rust` with
-      a checkout of `v0.5.0` as the earlier release passes its link check and indexes only the current pages.
-      Done: 515 current pages, 513 indexed, and 508 kept pages under `0.5.0/`.
+- [x] 8.1 `build.py --all-versions` (design D12): each earlier release from 0.5.0 on under its version, the line
+      on each of its pages, no search index of them, the list at `docs/versions/`, and the workflow. Verify: the
+      classes `KeptCopy`, `EarlierTags` and `AllVersions` of `tests\test_build.py` pass; a build of the tag
+      `v0.11.0` with all versions passes its link check and indexes only the current pages. Done on 2026-12-30:
+      535 current pages, 532 indexed, and six kept versions, 66 MB in all, in about 2 minutes on Windows.
 
 ## Workflow follow-up
 

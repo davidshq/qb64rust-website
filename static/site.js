@@ -15,6 +15,14 @@
     });
   }
 
+  // --- The bar of an earlier version's page: its height, for what stays or scrolls below it
+  const kept = document.querySelector(".kept");
+  if (kept) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--kept", kept.offsetHeight + "px");
+    }).observe(kept);
+  }
+
   // --- Search: the exact word first, then Pagefind's results (design D6)
   const finder = document.getElementById("finder");
   const input = document.getElementById("finder-input");
