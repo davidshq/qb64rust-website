@@ -189,39 +189,55 @@ tests and the build, and hands `_site\` to GitHub's Pages actions (`actions/uplo
 
 `build.py --serve` runs Python's `http.server` on `127.0.0.1` for the local preview.
 
-### D12. A kept copy of an earlier release's documentation
+### D12. The documentation of each earlier version is kept
 
-Added on 2026-12-08. QB64Rust's documentation programs are written for its `next` edition from the changes
-after release 0.5.0 on, and no longer recorded with QB64pe first. The user asked for a copy of the
-documentation as it was, marked as such, and chose a second build from the tag over a copy of the pages in
-QB64Rust's repo (`..\QB64Rust\docs\DECISIONS.md`, 2026-12-08).
+The user decided on 2026-12-30 to keep every version, as full copies (`..\QB64Rust\docs\DECISIONS.md`). The
+edition `next` changes from release to release, so the current pages are wrong for someone on an earlier one. The
+list starts at 0.5.0: release 0.4.0 has no guide, and those before it have no language reference.
 
-- `build.py <checkout> --earlier <second checkout>` reads the second checkout as a `Site` with `kept=True` and
-  writes all its pages under `<version>/` of the output, by `Site.write_pages`. The version comes from the
-  second checkout's `vscode\package.json`, so the folder of the tag `v0.5.0` is `0.5.0/`.
-- A kept page is the page the build made for that release, with three changes, all in `Site.page`:
-  - a line at its top (`class="kept"`), which links to the same address of the current site when that page
-    exists, else to `docs/`;
+- `build.py <checkout> --all-versions` finds the versions by the checkout's tags (`earlier_tags`), so that no
+  release has a list to update. Of the fix releases of one version it takes the last. Beside a release its own
+  version is left out; beside a checkout with changes made after a release, that release is kept too.
+- `check_out` makes a temporary clone for each tag. It shares the checkout's objects and leaves the checkout as
+  it is. It holds only `docs\`, `vscode\` and the files of the root folder, about 900 of a release's 29,000
+  files. Whether a page's source elsewhere exists is asked of git's own list (`Site.is_file`, `Site.is_dir`).
+- Each clone is read as a `Site` with `kept=True`, and all its pages are written under `<version>/` of the
+  output, by `Site.write_pages`. The version comes from the clone's `vscode\package.json`, so the folder of the
+  tag `v0.5.0` is `0.5.0/`.
+- A kept page is the page the build makes from that release, with four changes, all in `Site.page`:
+  - a bar below the top bar (`class="kept"`), which stays in view while the page scrolls. The style sheet
+    keeps its height in `--kept`, which `site.js` measures, since the text wraps on a phone. It names the
+    version, links to the same address of the current site
+    when that page exists, else to `docs/`, and links to the list of versions. For 0.5.0 it also says that the
+    programs are in the language QB64pe takes: programs added after it are written for `next`;
+  - `<meta name="robots" content="noindex">`, so that a web search finds the current page;
   - no `data-pagefind-body`, so Pagefind does not index it, and the count of indexed pages still equals the
     current site's documentation pages;
   - its style sheet, its script and its search come from the top of the site (the slot `{{top}}` of
     `base.html`). So a search on a kept page finds current pages, and `static\` is written once.
 - Links inside a kept page stay in the kept copy, since every link of a page is relative (D3).
-- The current documentation's front page links to the kept copy (`Site.docs_home`). The kept copy's front
-  page says that search finds the current documentation, in place of the count of pages search covers.
-- `Site.build` fails when the kept version is later than the current one, or the same and the current checkout
+- `docs/versions/` lists the versions, the latest first (`Site.versions_page`), and the current documentation's
+  front page links to it (`Site.docs_home`). A kept front page says that search finds the current documentation,
+  in place of the count of pages search covers.
+- `Site.build` fails when a kept version is later than the current one, or the same and the current checkout
   is that release's tag. The same version is allowed otherwise: a build of the changes made after a release,
   before its version is raised.
-- The publish workflow has a second input, `earlier_ref`, with the default `v0.5.0`. Leaving it empty builds no
-  kept copy.
+- The publish workflow builds all versions, unless its input `earlier_versions` is turned off: an old version
+  that fails to build must not hold up a release. It checks QB64Rust out with its whole history, since a shallow
+  checkout lacks the files of the earlier tags.
 
 *Alternative, not taken:* a copy of the pages in QB64Rust's repo. About 500 pages there would need a check of
 their own or be left to rot.
 
 *Alternative, not taken:* a second site at another address. One site keeps one search and one place to publish.
 
-One copy is kept, not one per release. A second kept release would need a list of checkouts and a page that
-lists them; it is not built.
+*Alternative, not taken:* sharing the pages that did not change between two versions. It saves disk space that
+is not short, about 9 MB a version against GitHub Pages' limit of 1 GB. A page also names its version and links
+inside it, so no two are the same.
+
+Each publication builds every version again, so it takes longer with each release, and a change of `build.py`
+can break an old one. The build prints the time of each version. Once a publication takes over about 5 minutes,
+store each finished version and unpack it instead.
 
 ## Risks / Trade-offs
 

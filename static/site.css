@@ -34,7 +34,9 @@
   }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+/* --kept is the height of a kept page's bar, which stays below the top bar; site.js measures it when it wraps */
+html { --kept: 0px; scroll-behavior: smooth; scroll-padding-top: calc(76px + var(--kept)); }
+html:has(.kept) { --kept: 40px; }
 body { margin: 0; font-family: var(--sans); font-size: 17px; line-height: 1.6; color: var(--ink); background: var(--paper); }
 a { color: var(--link); }
 code, pre, kbd { font-family: var(--mono); font-size: 0.92em; }
@@ -157,7 +159,7 @@ ol.steps h3 { margin: 4px 0 6px; font-size: 20px; }
 
 /* Documentation layout */
 .docs { display: grid; grid-template-columns: 260px minmax(0, 1fr) 210px; gap: 40px; max-width: 1320px; margin: 0 auto; padding: 0 24px; }
-.side { border-right: 1px solid var(--line); padding: 26px 18px 40px 0; font-size: 15px; position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; }
+.side { border-right: 1px solid var(--line); padding: 26px 18px 40px 0; font-size: 15px; position: sticky; top: calc(60px + var(--kept)); height: calc(100vh - 60px - var(--kept)); overflow-y: auto; }
 .side h4 { margin: 20px 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
 .side a { display: block; padding: 4px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .side a:hover { background: var(--code-bg); }
@@ -196,7 +198,7 @@ details.src ol { padding-left: 22px; }
 details.src li { margin-bottom: 10px; }
 details.src p { margin: 0; }
 details.src p.said { color: var(--ink); }
-.toc { padding: 34px 0; font-size: 14.5px; position: sticky; top: 60px; align-self: start; max-height: calc(100vh - 60px); overflow-y: auto; }
+.toc { padding: 34px 0; font-size: 14.5px; position: sticky; top: calc(60px + var(--kept)); align-self: start; max-height: calc(100vh - 60px - var(--kept)); overflow-y: auto; }
 .toc h4 { margin: 0 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
 .toc a { display: block; padding: 3px 0 3px 12px; border-left: 2px solid var(--line); color: var(--muted); text-decoration: none; }
 .toc a:hover { color: var(--ink); border-left-color: var(--amber); }
@@ -209,8 +211,8 @@ details.src p.said { color: var(--ink); }
 /* Documentation front page */
 .bigsearch { width: 100%; font: inherit; font-size: 18px; padding: 14px 18px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); margin: 6px 0 8px; }
 .hint { color: var(--muted); font-size: 15px; }
-/* The line at the top of each page of a kept copy of an earlier release's documentation */
-.kept { background: var(--amber); color: #1b1300; font-size: 15px; padding: 8px 0; }
+/* The bar on each page of an earlier version's documentation. The top bar's menu opens over it. */
+.kept { background: var(--amber); color: #1b1300; font-size: 15px; padding: 8px 0; position: sticky; top: 60px; z-index: 9; }
 .kept a { color: #1b1300; font-weight: 600; }
 .words { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 22px; }
 .words a { font-family: var(--mono); font-size: 14px; padding: 3px 9px; border-radius: 6px; background: var(--code-bg); text-decoration: none; color: var(--ink); }
@@ -256,4 +258,6 @@ ul.columns { columns: 2; column-gap: 30px; }
   .tabpanel { padding: 4px 16px 16px; }
   ol.steps > li { padding-left: 0; padding-top: 58px; }
   .doc h1 { font-size: 30px; }
+  .kept { font-size: 14px; line-height: 1.45; padding: 6px 0; }
+  .kept .language { display: none; }
 }

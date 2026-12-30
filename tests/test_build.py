@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -333,35 +334,64 @@ class Output(unittest.TestCase):
 
 
 class KeptCopy(unittest.TestCase):
-    """site-build "An earlier release's documentation is kept": a second checkout, written under its version."""
+    """site-build "Each earlier version's documentation is kept": earlier checkouts, written under their versions."""
 
     @classmethod
     def setUpClass(cls):
+        """Build the fixture, version 9.8.7, with the versions 9.8.0 and 0.5.0 kept."""
         cls.c = Checkout()
         cls.old = Checkout()
         cls.old.write("vscode/package.json", '{"name": "fixture", "version": "9.8.0"}')
         cls.old.write("docs/guide/cookbook/old-one.md", "# An old recipe\n\nIt is gone from the current guide.\n")
+        cls.oldest = Checkout()
+        cls.oldest.write("vscode/package.json", '{"name": "fixture", "version": "0.5.0"}')
         cls.site = build.Site(cls.c.path)
-        cls.result = cls.site.build(cls.c.out, search=False, earlier=build.Site(cls.old.path, kept=True))
+        # Given with the oldest first: the site lists the latest first.
+        cls.result = cls.site.build(cls.c.out, search=False, earlier=[build.Site(cls.oldest.path, kept=True),
+                                                                      build.Site(cls.old.path, kept=True)])
 
     @classmethod
     def tearDownClass(cls):
+        """Remove the three checkouts."""
         cls.c.close()
         cls.old.close()
+        cls.oldest.close()
 
     def page(self, addr):
         return self.c.page(addr)
 
     def test_the_kept_pages_are_under_the_version(self):
+        """Each version has its pages in its own folder."""
         for addr in ("", "start/", "docs/", "docs/manual/", "docs/reference/left-str/", "docs/guide/cookbook/say-hello/"):
-            self.assertTrue((self.c.out / "9.8.0" / addr / "index.html").is_file(), addr)
-        self.assertEqual(self.result["kept_pages"], self.result["pages"] + 1)
+            for version in ("9.8.0", "0.5.0"):
+                self.assertTrue((self.c.out / version / addr / "index.html").is_file(), f"{version}/{addr}")
+        # The current site has the list of versions besides the fixture's pages, and 9.8.0 has one more recipe.
+        self.assertEqual(self.result["kept"], {"9.8.0": self.result["pages"], "0.5.0": self.result["pages"] - 1})
 
     def test_a_kept_page_says_so_and_links_the_current_page(self):
+        """The line at the top names the version and links the current page and the list."""
         text = self.page("9.8.0/docs/reference/left-str/")
-        self.assertIn("Documentation for QB64Rust up to version 9.8.0.", text)
+        self.assertIn("Documentation for QB64Rust 9.8.0, an earlier version.", text)
+        self.assertIn('<a href="../../../../docs/versions/">All versions</a>', text)
         self.assertIn('<a href="../../../../docs/reference/left-str/">The current documentation</a>', text)
         self.assertIn("Documentation for version 9.8.0.", text)
+
+    def test_the_bar_of_a_kept_page_stays_in_view(self):
+        """It stays below the top bar, and the sidebars and a jump to a heading leave room for it."""
+        css = (self.c.out / "static/site.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"(?m)^\.kept \{[^}]*position: sticky; top: 60px;")
+        for rule in (r"html", r"\.side", r"\.toc"):
+            self.assertRegex(css, r"(?m)^" + rule + r" \{[^}]*var\(--kept\)", rule)
+
+    def test_only_release_0_5_0_says_its_programs_are_in_qb64pes_language(self):
+        """Later releases write their programs for the edition next."""
+        self.assertIn("in the language QB64pe takes", self.page("0.5.0/docs/manual/"))
+        self.assertNotIn("in the language QB64pe takes", self.page("9.8.0/docs/manual/"))
+
+    def test_a_web_search_engine_is_asked_to_leave_a_kept_page_out(self):
+        """Only a kept page has noindex."""
+        self.assertIn('<meta name="robots" content="noindex">', self.page("9.8.0/docs/manual/"))
+        self.assertNotIn('name="robots"', self.page("docs/manual/"))
 
     def test_a_kept_page_with_no_current_page_links_the_front_page(self):
         text = self.page("9.8.0/docs/guide/cookbook/old-one/")
@@ -380,18 +410,30 @@ class KeptCopy(unittest.TestCase):
         self.assertIn('<a href="../../../start/">Get started</a>', text)
         build.check_site_links(self.c.out)
 
-    def test_the_current_front_page_links_the_kept_copy(self):
-        self.assertIn('<a href="../9.8.0/docs/">documentation for version 9.8.0</a>', self.page("docs/"))
+    def test_the_current_front_page_links_the_list_of_versions(self):
+        """The link is on the current front page, not on a kept one."""
+        self.assertIn('is kept: <a href="../docs/versions/">all versions</a>', self.page("docs/"))
         self.assertNotIn("is kept", self.page("9.8.0/docs/"))
+
+    def test_the_list_of_versions_has_each_version_the_latest_first(self):
+        """The list has the current version, then the kept ones, and is not indexed."""
+        text = self.page("docs/versions/")
+        rows = re.findall(r'<li><a href="([^"]+)">Version ([^<]+)</a>', text)
+        self.assertEqual(rows, [("../../docs/", "9.8.7"), ("../../9.8.0/docs/", "9.8.0"),
+                                ("../../0.5.0/docs/", "0.5.0")])
+        self.assertNotIn("data-pagefind-body", text)
+        self.assertFalse((self.c.out / "9.8.0/docs/versions").exists())
 
     def test_a_current_page_has_no_line(self):
         self.assertNotIn('class="kept"', self.page("docs/reference/left-str/"))
 
     def test_without_an_earlier_checkout_nothing_is_kept(self):
+        """A plain build has no list, line or link."""
         c = Checkout()
         try:
             c.build()
             self.assertNotIn("is kept", c.page("docs/"))
+            self.assertFalse((c.out / "docs/versions").exists())
             self.assertNotIn('class="kept"', c.page("docs/manual/"))
         finally:
             c.close()
@@ -412,7 +454,7 @@ class KeptCopy(unittest.TestCase):
                 c.git("add", "-A")
                 c.git("commit", "-q", "-m", "fixture")
                 c.git("tag", "v9.8.7")
-            build.Site(c.path).build(c.out, search=False, earlier=build.Site(old.path, kept=True))
+            build.Site(c.path).build(c.out, search=False, earlier=[build.Site(old.path, kept=True)])
         finally:
             c.close()
             old.close()
@@ -428,6 +470,12 @@ class KeptCopy(unittest.TestCase):
     def test_the_same_version_with_changes_after_it_is_kept(self):
         self.kept_build("9.8.7")
 
+    def test_two_checkouts_of_one_version_fail(self):
+        """One would overwrite the other's folder."""
+        with self.assertRaisesRegex(build.BuildError, "the same version: 9.8.0, 9.8.0"):
+            build.Site(self.c.path).build(self.c.root / "twice", search=False,
+                                          earlier=[build.Site(self.old.path, kept=True) for _ in range(2)])
+
     def test_a_version_that_is_no_number_fails(self):
         c = Checkout()
         try:
@@ -436,6 +484,130 @@ class KeptCopy(unittest.TestCase):
                 build.Site(c.path, kept=True)
         finally:
             c.close()
+
+
+class EarlierTags(unittest.TestCase):
+    """site-build "Each earlier version's documentation is kept": which release tags are taken."""
+
+    TAGS = ["v0.10.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.6.1", "v0.9.0", "vscode-v0.8.0", "v0.12.0-rc1", "v0.11.0"]
+
+    def test_a_release_takes_the_last_of_each_earlier_version(self):
+        """0.6.1 stands for 0.6; 0.4.0, a candidate and the extension's own tags are left out."""
+        self.assertEqual(build.earlier_tags(self.TAGS, "0.11.0", True), ["v0.5.0", "v0.6.1", "v0.9.0", "v0.10.0"])
+
+    def test_changes_after_a_release_take_that_release_too(self):
+        """The current site is then not that release."""
+        self.assertEqual(build.earlier_tags(self.TAGS, "0.11.0", False)[-2:], ["v0.10.0", "v0.11.0"])
+
+    def test_a_fix_release_takes_the_place_of_the_one_before(self):
+        """0.11.1 leaves 0.11.0 out."""
+        self.assertEqual(build.earlier_tags(self.TAGS, "0.11.1", True)[-1], "v0.10.0")
+
+    def test_an_older_release_takes_none_after_it(self):
+        """Publishing 0.9.0 again keeps nothing later."""
+        self.assertEqual(build.earlier_tags(self.TAGS, "0.9.0", True), ["v0.5.0", "v0.6.1"])
+
+
+class AllVersions(unittest.TestCase):
+    """build.py --all-versions: the kept versions come from the checkout's tags."""
+
+    def setUp(self):
+        """Make the fixture a repository."""
+        self.c = Checkout()
+        self.c.git("init", "-q")
+
+    def tearDown(self):
+        """Remove it."""
+        self.c.close()
+
+    def release(self, version):
+        """Commit the fixture as version and tag it."""
+        self.c.write("vscode/package.json", f'{{"name": "fixture", "version": "{version}"}}')
+        self.c.git("add", "-A")
+        self.c.git("commit", "-q", "-m", version)
+        self.c.git("tag", f"v{version}")
+
+    def run_build(self):
+        """Run the command; returns its exit code and what it printed."""
+        r = subprocess.run([sys.executable, str(ROOT / "build.py"), str(self.c.path), "--out", str(self.c.out),
+                            "--no-search", "--all-versions"], capture_output=True, text=True, encoding="utf-8")
+        return r.returncode, r.stdout + r.stderr
+
+    def test_each_tag_is_built_as_it_was(self):
+        """Each version's manual has the text of its own tag."""
+        self.release("0.5.0")
+        self.c.append("docs/MANUAL.md", "\n## Only since 0.6.0\n\nNew text.\n")
+        self.release("0.6.0")
+        self.c.append("docs/MANUAL.md", "\n## Only since 0.7.0\n\nNew text.\n")
+        self.release("0.7.0")
+        code, said = self.run_build()
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r"Kept \d+ pages of version 0\.6\.0 in 0\.6\.0/ \(\d+\.\d s\)")
+        self.assertNotIn("Only since", self.c.page("0.5.0/docs/manual/"))
+        self.assertIn("Only since 0.6.0", self.c.page("0.6.0/docs/manual/"))
+        self.assertNotIn("Only since 0.7.0", self.c.page("0.6.0/docs/manual/"))
+        self.assertIn("Only since 0.7.0", self.c.page("docs/manual/"))
+        self.assertFalse((self.c.out / "0.7.0").exists())
+
+    def test_a_kept_page_links_a_file_its_checkout_leaves_out(self):
+        """A source outside docs/ still links to the file on GitHub."""
+        self.release("0.5.0")
+        commit = subprocess.run(["git", "-C", str(self.c.path), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+        self.release("0.6.0")
+        code, said = self.run_build()
+        self.assertEqual(code, 0, said)
+        self.assertIn(f'href="{build.GITHUB}/blob/{commit}/verification/v1_strings.bas"',
+                      self.c.page("0.5.0/docs/reference/left-str/"))
+
+    def test_the_checkout_is_left_as_it_was(self):
+        """No change, worktree or branch is left in the checkout."""
+        self.release("0.5.0")
+        self.release("0.6.0")
+        code, said = self.run_build()
+        self.assertEqual(code, 0, said)
+        for args in (["status", "--porcelain"], ["worktree", "list"], ["branch", "--list"]):
+            r = subprocess.run(["git", "-C", str(self.c.path), *args], capture_output=True, text=True, check=True)
+            self.assertLessEqual(len(r.stdout.splitlines()), 1, r.stdout)
+        self.assertFalse((self.c.path / ".git/worktrees").exists())
+
+    def test_changes_after_a_release_are_listed_beside_it(self):
+        """The two rows of version 0.6.0 have names that differ."""
+        self.release("0.5.0")
+        self.release("0.6.0")
+        self.c.append("docs/MANUAL.md", "\nMore.\n")
+        self.c.git("commit", "-q", "-a", "-m", "after")
+        code, said = self.run_build()
+        self.assertEqual(code, 0, said)
+        rows = re.findall(r'<li><a href="([^"]+)">Version ([^<]+)</a>', self.c.page("docs/versions/"))
+        self.assertEqual(rows[:2], [("../../docs/", "0.6.0, with changes made after it"),
+                                    ("../../0.6.0/docs/", "0.6.0")])
+
+    def test_a_version_with_no_release_yet_is_listed_by_its_number(self):
+        """0.6.0 has no tag, so nothing was made after it."""
+        self.release("0.5.0")
+        self.release("0.6.0")
+        self.c.git("tag", "-d", "v0.6.0")
+        code, said = self.run_build()
+        self.assertEqual(code, 0, said)
+        rows = re.findall(r'<li><a href="[^"]+">Version ([^<]+)</a>', self.c.page("docs/versions/"))
+        self.assertEqual(rows, ["0.6.0", "0.5.0"])
+
+    def test_a_commit_whose_files_git_cannot_list_fails(self):
+        """Without the list, a kept page would lose its links to GitHub and no one would know."""
+        self.release("0.5.0")
+        real = build.git
+        with mock.patch.object(build, "git", lambda at, *args: None if args[0] == "ls-tree" else real(at, *args)):
+            with self.assertRaisesRegex(build.BuildError, "could not list the files"):
+                build.Site(self.c.path, kept=True)
+
+    def test_a_checkout_without_earlier_tags_fails(self):
+        """The message says how to get the tags; nothing is written."""
+        self.release("0.6.0")
+        code, said = self.run_build()
+        self.assertEqual(code, 1)
+        self.assertIn("git fetch --tags", said)
+        self.assertFalse(self.c.out.exists())
 
 
 # ---------------------------------------------------------------------------------------------------------
